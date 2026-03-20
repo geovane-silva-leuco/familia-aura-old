@@ -185,13 +185,13 @@ const ChatInterface = () => {
         ? 'agenda'
         : 'geral';
 
-      await supabase.from('messages').insert({
+      await supabase.from('messages').insert([{
         user_id: user.id,
         content: displayText,
         role: 'assistant',
-        intent: intent as any,
-        action: action || null,
-      });
+        intent: intent as "agenda" | "financeiro" | "tarefas" | "geral",
+        action: action as any,
+      }]);
 
       if (action) {
         await processAction(action, user.id);
