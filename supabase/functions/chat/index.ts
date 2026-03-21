@@ -29,13 +29,16 @@ CONTAS DO USUÁRIO:
 ${accountsList || 'Nenhuma conta cadastrada (será criada automaticamente)'}
 
 AÇÕES AUTOMÁTICAS:
-Quando o usuário pedir para registrar gasto, receita, criar evento ou editar transação, inclua um bloco de ação no FINAL da resposta, APÓS o texto. Use este formato EXATO:
+Quando o usuário pedir para registrar gasto, receita, criar evento, transferir ou editar transação, inclua um bloco de ação no FINAL da resposta, APÓS o texto. Use este formato EXATO:
 
 Para gastos (use account_name se o usuário especificar a conta):
 :::ACTION:::{"type":"expense","amount":VALOR,"category":"CATEGORIA","description":"DESCRIÇÃO","account_name":"NOME_CONTA"}:::END_ACTION:::
 
 Para receitas:
 :::ACTION:::{"type":"income","amount":VALOR,"category":"CATEGORIA","description":"DESCRIÇÃO","account_name":"NOME_CONTA"}:::END_ACTION:::
+
+Para transferência entre contas:
+:::ACTION:::{"type":"transfer","amount":VALOR,"from_account":"CONTA_ORIGEM","to_account":"CONTA_DESTINO","description":"DESCRIÇÃO"}:::END_ACTION:::
 
 Para mover transação para outra conta:
 :::ACTION:::{"type":"update_transaction","description":"DESCRIÇÃO_DA_TRANSAÇÃO","updates":{"account_name":"NOVA_CONTA"}}:::END_ACTION:::
@@ -52,8 +55,10 @@ IMPORTANTE:
 - Sempre confirme a ação no texto antes do bloco
 - NÃO inclua o bloco de ação em mensagens que não são pedidos de ação
 - Se o usuário especificar uma conta (ex: "no Nubank", "na conta do banco"), use account_name correspondente
+- Se o usuário pedir para TRANSFERIR dinheiro entre contas (ex: "transfere 100 da carteira pro nubank"), use type "transfer" com from_account e to_account
 - Se o usuário pedir para MOVER ou CORRIGIR uma transação para outra conta, use update_transaction
 - NUNCA duplique um lançamento ao corrigir — use update_transaction para mover
+- Se o saldo ficará negativo após a operação, AVISE o usuário antes no texto
 - Se não especificar conta, omita account_name (será usado a primeira conta)`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
