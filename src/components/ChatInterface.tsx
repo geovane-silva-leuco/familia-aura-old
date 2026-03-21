@@ -31,6 +31,20 @@ interface ActionData {
 
 const stripAction = (text: string) => text.replace(/:::ACTION:::[\s\S]*?:::END_ACTION:::/g, '').trim();
 
+const stripMarkdownForSpeech = (text: string) => {
+  return text
+    .replace(/\*\*\*(.*?)\*\*\*/g, '$1')
+    .replace(/\*\*(.*?)\*\*/g, '$1')
+    .replace(/\*(.*?)\*/g, '$1')
+    .replace(/#{1,6}\s/g, '')
+    .replace(/`{1,3}[^`]*`{1,3}/g, '')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/[>\-•]/g, '')
+    .replace(/\n{2,}/g, '. ')
+    .replace(/\n/g, ', ')
+    .trim();
+};
+
 const parseAction = (text: string): ActionData | null => {
   const match = text.match(/:::ACTION:::([\s\S]*?):::END_ACTION:::/);
   if (!match) return null;
@@ -89,12 +103,17 @@ const processAction = async (action: ActionData, userId: string) => {
   }
 };
 
-const ChatInterface = () => {
+interface ChatInterfaceProps {
+  compact?: boolean;
+}
+
+const ChatInterface = ({ compact = false }: ChatInterfaceProps) => {
   const { user } = useAuth();
   const [input, setInput] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamingContent, setStreamingContent] = useState('');
   const [isListening, setIsListening] = useState(false);
+  const [pendingVoiceText, setPendingVoiceText] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
   const queryClient = useQueryClient();
@@ -176,7 +195,6 @@ const ChatInterface = () => {
         }
       }
 
-      // Parse and process action
       const action = parseAction(fullContent);
       const displayText = stripAction(fullContent);
       const intent = action?.type === 'expense' || action?.type === 'income'
@@ -219,9 +237,23 @@ const ChatInterface = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!input.trim() || isStreaming) return;
-    sendMessage.mutate(input.trim());
+    const textToSend = pendingVoiceText || input.trim();
+    if (!textToSend || isStreaming) return;
+    sendMessage.mutate(textToSend);
     setInput('');
+    setPendingVoiceText('');
+    setIsListening(false);
+    recognitionRef.current?.stop();
+  };
+
+  const handleSendVoice = () => {
+    if (pendingVoiceText && !isStreaming) {
+      sendMessage.mutate(pendingVoiceText);
+      setInput('');
+      setPendingVoiceText('');
+      setIsListening(false);
+      recognitionRef.current?.stop();
+    }
   };
 
   const toggleMic = useCallback(() => {
@@ -245,6 +277,7 @@ const ChatInterface = () => {
     recognition.onresult = (event: any) => {
       const transcript = event.results[0][0].transcript;
       setInput(transcript);
+      setPendingVoiceText(transcript);
       setIsListening(false);
     };
 
@@ -258,14 +291,17 @@ const ChatInterface = () => {
     recognitionRef.current = recognition;
     recognition.start();
     setIsListening(true);
+    setPendingVoiceText('');
   }, [isListening]);
 
   const speakText = (text: string) => {
     speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
+    const cleanText = stripMarkdownForSpeech(text);
+    const utterance = new SpeechSynthesisUtterance(cleanText);
     utterance.lang = 'pt-BR';
-    utterance.rate = 1.05;
-    utterance.pitch = 1.1;
+    utterance.rate = 1.35;
+    utterance.pitch = 1.2;
+    utterance.volume = 1;
     const voices = speechSynthesis.getVoices();
     const ptFemale = voices.find(
       (v) => v.lang.startsWith('pt') && (v.name.toLowerCase().includes('female') || v.name.toLowerCase().includes('feminina') || v.name.includes('Google'))
@@ -274,10 +310,12 @@ const ChatInterface = () => {
     speechSynthesis.speak(utterance);
   };
 
+  const hasPendingVoice = !!pendingVoiceText;
+
   return (
-    <div className="flex flex-col h-full">
+    <div className={`flex flex-col ${compact ? 'h-full' : 'h-full'}`}>
       <div className="flex-1 overflow-y-auto p-4 space-y-3">
-        {messages.length === 0 && !isStreaming && (
+        {messages.length === 0 && !isStreaming && !compact && (
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col items-center justify-center h-full text-center">
             <div className="w-16 h-16 rounded-2xl gradient-primary flex items-center justify-center mb-4">
               <Sparkles className="w-8 h-8 text-primary-foreground" />
@@ -292,6 +330,13 @@ const ChatInterface = () => {
               ))}
             </div>
           </motion.div>
+        )}
+
+        {messages.length === 0 && !isStreaming && compact && (
+          <div className="flex flex-col items-center justify-center h-full text-center opacity-60">
+            <Sparkles className="w-8 h-8 text-primary mb-2" />
+            <p className="text-sm text-muted-foreground">Fale com a Aura sobre suas finanças</p>
+          </div>
         )}
 
         <AnimatePresence>
@@ -311,8 +356,13 @@ const ChatInterface = () => {
                 )}
                 {msg.role === 'assistant' && (
                   <div className="flex items-center gap-2 mt-2">
-                    <button onClick={() => speakText(msg.content)} className="text-muted-foreground hover:text-primary transition-colors" title="Ouvir">
+                    <button
+                      onClick={() => speakText(msg.content)}
+                      className="flex items-center gap-1 px-2 py-1 rounded-full bg-primary/10 text-primary hover:bg-primary/20 transition-colors text-xs font-medium"
+                      title="Ouvir resposta"
+                    >
                       <Volume2 className="w-3.5 h-3.5" />
+                      <span>Ouvir</span>
                     </button>
                     {msg.action && (
                       <span className="text-xs text-primary flex items-center gap-1">
@@ -363,16 +413,21 @@ const ChatInterface = () => {
           </Button>
           <Input
             value={input}
-            onChange={(e) => setInput(e.target.value)}
+            onChange={(e) => { setInput(e.target.value); setPendingVoiceText(''); }}
             placeholder={isListening ? 'Ouvindo...' : 'Fale com a Aura...'}
             className="flex-1 h-11 bg-muted border-0 focus-visible:ring-1"
             disabled={isStreaming}
           />
           <Button
-            type="submit"
+            type={hasPendingVoice ? 'button' : 'submit'}
             size="icon"
-            className="h-11 w-11 shrink-0 gradient-primary text-primary-foreground hover:opacity-90 transition-opacity"
-            disabled={!input.trim() || isStreaming}
+            className={`h-11 w-11 shrink-0 transition-all duration-300 ${
+              hasPendingVoice || isListening
+                ? 'gradient-primary text-primary-foreground scale-110 shadow-lg ring-2 ring-primary/50 animate-pulse'
+                : 'gradient-primary text-primary-foreground hover:opacity-90'
+            }`}
+            disabled={(!input.trim() && !hasPendingVoice) || isStreaming}
+            onClick={hasPendingVoice ? handleSendVoice : undefined}
           >
             <Send className="w-4 h-4" />
           </Button>
