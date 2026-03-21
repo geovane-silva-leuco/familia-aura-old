@@ -3,11 +3,12 @@ import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Send, Sparkles, Volume2, Mic, MicOff, CheckCircle2 } from 'lucide-react';
+import { Send, Sparkles, Volume2, VolumeX, Mic, MicOff, CheckCircle2, FolderPlus, Folder, X, Trash2, Edit2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import ReactMarkdown from 'react-markdown';
 import { toast } from 'sonner';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 interface Message {
   id: string;
@@ -19,7 +20,7 @@ interface Message {
 }
 
 interface ActionData {
-  type: 'expense' | 'income' | 'event' | 'update_transaction' | 'delete_transaction';
+  type: 'expense' | 'income' | 'event' | 'update_transaction' | 'delete_transaction' | 'transfer';
   amount?: number;
   category?: string;
   description?: string;
@@ -28,6 +29,8 @@ interface ActionData {
   end_time?: string;
   location?: string;
   account_name?: string;
+  from_account?: string;
+  to_account?: string;
   transaction_id?: string;
   updates?: Record<string, any>;
 }
@@ -36,6 +39,7 @@ const stripAction = (text: string) => text.replace(/:::ACTION:::[\s\S]*?:::END_A
 
 const stripMarkdownForSpeech = (text: string) => {
   return text
+    .replace(/:::ACTION:::[\s\S]*?:::END_ACTION:::/g, '')
     .replace(/\*\*\*(.*?)\*\*\*/g, '$1')
     .replace(/\*\*(.*?)\*\*/g, '$1')
     .replace(/\*(.*?)\*/g, '$1')
@@ -43,8 +47,11 @@ const stripMarkdownForSpeech = (text: string) => {
     .replace(/`{1,3}[^`]*`{1,3}/g, '')
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
     .replace(/[>\-•]/g, '')
+    // Remove emojis
+    .replace(/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]|[\u{1F600}-\u{1F64F}]|[\u{1F680}-\u{1F6FF}]|[\u{1FA00}-\u{1FA6F}]|[\u{1FA70}-\u{1FAFF}]|[\u{2702}-\u{27B0}]|[\u{FE00}-\u{FE0F}]|[\u{200D}]|[\u{20E3}]|[\u{E0020}-\u{E007F}]/gu, '')
     .replace(/\n{2,}/g, '. ')
     .replace(/\n/g, ', ')
+    .replace(/\s{2,}/g, ' ')
     .trim();
 };
 
@@ -61,7 +68,7 @@ const parseAction = (text: string): ActionData | null => {
 const getAccountByName = async (userId: string, name: string) => {
   const { data } = await supabase
     .from('accounts')
-    .select('id, name')
+    .select('id, name, balance')
     .eq('user_id', userId)
     .ilike('name', `%${name}%`)
     .limit(1);
@@ -72,106 +79,121 @@ const getOrCreateDefaultAccount = async (userId: string) => {
   const { data: accounts } = await supabase.from('accounts').select('id').eq('user_id', userId).limit(1);
   if (accounts && accounts.length > 0) return accounts[0].id;
   const { data: newAccount } = await supabase.from('accounts').insert({
-    user_id: userId,
-    name: 'Carteira',
-    type: 'wallet' as const,
+    user_id: userId, name: 'Carteira', type: 'wallet' as const,
   }).select('id').single();
   return newAccount?.id;
 };
 
 const logActivity = async (
-  userId: string,
-  actionType: string,
-  entityType: string,
-  entityId: string | null,
-  source: string,
-  details: Record<string, any>
+  userId: string, actionType: string, entityType: string,
+  entityId: string | null, source: string, details: Record<string, any>
 ) => {
   await supabase.from('activity_logs').insert({
-    user_id: userId,
-    action_type: actionType,
-    entity_type: entityType,
-    entity_id: entityId,
-    source,
-    details,
+    user_id: userId, action_type: actionType, entity_type: entityType,
+    entity_id: entityId, source, details,
   });
 };
 
 const processAction = async (action: ActionData, userId: string) => {
   try {
-    if (action.type === 'expense' || action.type === 'income') {
-      let accountId: string | undefined;
+    if (action.type === 'transfer') {
+      // Transfer between accounts
+      if (!action.from_account || !action.to_account || !action.amount) {
+        toast.error('Dados insuficientes para transferência');
+        return;
+      }
+      const fromAcc = await getAccountByName(userId, action.from_account);
+      const toAcc = await getAccountByName(userId, action.to_account);
+      if (!fromAcc || !toAcc) {
+        toast.error('Conta não encontrada para transferência');
+        return;
+      }
 
-      // If account_name specified, find that account
+      // Warn about negative balance
+      const newFromBalance = Number(fromAcc.balance) - action.amount;
+      if (newFromBalance < 0) {
+        toast.warning(`⚠️ Atenção: ${fromAcc.name} ficará com saldo negativo (R$ ${newFromBalance.toFixed(2)})`);
+      }
+
+      await supabase.from('accounts').update({ balance: newFromBalance }).eq('id', fromAcc.id);
+      await supabase.from('accounts').update({ balance: Number(toAcc.balance) + action.amount }).eq('id', toAcc.id);
+
+      await logActivity(userId, 'create', 'transaction', null, 'aura', {
+        type: 'transfer', amount: action.amount,
+        from_account: fromAcc.name, to_account: toAcc.name,
+        description: action.description || `Transferência de ${fromAcc.name} para ${toAcc.name}`,
+      });
+
+      toast.success(`💸 Transferência de R$ ${action.amount.toFixed(2)}: ${fromAcc.name} → ${toAcc.name}`);
+    } else if (action.type === 'expense' || action.type === 'income') {
+      let accountId: string | undefined;
+      let accountBalance = 0;
+      let accountName = 'Carteira';
+
       if (action.account_name) {
         const account = await getAccountByName(userId, action.account_name);
         if (account) {
           accountId = account.id;
+          accountBalance = Number(account.balance);
+          accountName = account.name;
         }
       }
 
-      // Fallback to default
       if (!accountId) {
         accountId = await getOrCreateDefaultAccount(userId);
+        if (accountId) {
+          const { data } = await supabase.from('accounts').select('balance, name').eq('id', accountId).single();
+          if (data) { accountBalance = Number(data.balance); accountName = data.name; }
+        }
       }
       if (!accountId) return;
 
+      const delta = action.type === 'income' ? action.amount! : -action.amount!;
+      const newBalance = accountBalance + delta;
+
+      // Warn about negative balance
+      if (newBalance < 0 && action.type === 'expense') {
+        toast.warning(`⚠️ Atenção: ${accountName} ficará com saldo negativo (R$ ${newBalance.toFixed(2)}). Considere como cheque especial.`);
+      }
+
       const { data: tx } = await supabase.from('transactions').insert({
-        user_id: userId,
-        account_id: accountId,
-        amount: action.amount!,
-        type: action.type,
-        category: action.category || 'outros',
+        user_id: userId, account_id: accountId, amount: action.amount!,
+        type: action.type, category: action.category || 'outros',
         description: action.description || '',
       }).select('id').single();
 
-      const delta = action.type === 'income' ? action.amount! : -action.amount!;
-      const { data: account } = await supabase.from('accounts').select('balance, name').eq('id', accountId).single();
-      if (account) {
-        await supabase.from('accounts').update({ balance: account.balance + delta }).eq('id', accountId);
-      }
+      await supabase.from('accounts').update({ balance: newBalance }).eq('id', accountId);
 
       await logActivity(userId, 'create', 'transaction', tx?.id || null, 'aura', {
-        type: action.type,
-        amount: action.amount,
-        category: action.category,
-        description: action.description,
-        account_name: account?.name || 'Carteira',
+        type: action.type, amount: action.amount, category: action.category,
+        description: action.description, account_name: accountName,
       });
 
-      toast.success(
-        `${action.type === 'expense' ? '💸 Gasto' : '💰 Receita'} registrado: R$ ${action.amount!.toFixed(2)} - ${action.description}`,
-      );
+      toast.success(`${action.type === 'expense' ? '💸 Gasto' : '💰 Receita'} registrado: R$ ${action.amount!.toFixed(2)} - ${action.description}`);
     } else if (action.type === 'update_transaction') {
-      // Find the most recent matching transaction to update
       if (action.updates) {
         const updates: Record<string, any> = { ...action.updates };
 
-        // If changing account, resolve account name to id
         if (updates.account_name) {
           const newAccount = await getAccountByName(userId, updates.account_name);
           if (newAccount) {
             updates.account_id = newAccount.id;
-            
-            // Get old transaction to reverse balance
+
             const { data: oldTx } = await supabase
               .from('transactions')
               .select('*, accounts!inner(name, balance)')
               .eq('user_id', userId)
               .order('created_at', { ascending: false })
               .limit(10);
-            
-            // Find the transaction to update (most recent matching description)
-            const target = oldTx?.find((t: any) => 
+
+            const target = oldTx?.find((t: any) =>
               action.description && t.description?.toLowerCase().includes(action.description.toLowerCase())
             ) || oldTx?.[0];
 
             if (target) {
-              // Reverse old balance
               const oldDelta = target.type === 'income' ? -target.amount : target.amount;
               await supabase.from('accounts').update({ balance: (target as any).accounts.balance + oldDelta }).eq('id', target.account_id);
 
-              // Apply new balance
               const newDelta = target.type === 'income' ? target.amount : -target.amount;
               const { data: newAccData } = await supabase.from('accounts').select('balance').eq('id', newAccount.id).single();
               if (newAccData) {
@@ -194,17 +216,13 @@ const processAction = async (action: ActionData, userId: string) => {
       }
     } else if (action.type === 'event') {
       const { data: ev } = await supabase.from('events').insert({
-        user_id: userId,
-        title: action.title!,
-        start_time: action.start_time!,
-        end_time: action.end_time || null,
-        description: action.description || null,
+        user_id: userId, title: action.title!, start_time: action.start_time!,
+        end_time: action.end_time || null, description: action.description || null,
         location: action.location || null,
       }).select('id').single();
 
       await logActivity(userId, 'create', 'event', ev?.id || null, 'aura', {
-        title: action.title,
-        start_time: action.start_time,
+        title: action.title, start_time: action.start_time,
       });
 
       toast.success(`📅 Evento criado: ${action.title}`);
@@ -225,6 +243,7 @@ const ChatInterface = ({ compact = false }: ChatInterfaceProps) => {
   const [streamingContent, setStreamingContent] = useState('');
   const [isListening, setIsListening] = useState(false);
   const [pendingVoiceText, setPendingVoiceText] = useState('');
+  const [isSpeaking, setIsSpeaking] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
   const queryClient = useQueryClient();
@@ -258,7 +277,6 @@ const ChatInterface = ({ compact = false }: ChatInterfaceProps) => {
         { role: 'user' as const, content },
       ];
 
-      // Send user's accounts list for context
       const { data: userAccounts } = await supabase.from('accounts').select('id, name, type, balance').eq('user_id', user.id);
 
       const resp = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`, {
@@ -311,16 +329,14 @@ const ChatInterface = ({ compact = false }: ChatInterfaceProps) => {
 
       const action = parseAction(fullContent);
       const displayText = stripAction(fullContent);
-      const intent = action?.type === 'expense' || action?.type === 'income' || action?.type === 'update_transaction'
+      const intent = action?.type === 'expense' || action?.type === 'income' || action?.type === 'update_transaction' || action?.type === 'transfer'
         ? 'financeiro'
         : action?.type === 'event'
         ? 'agenda'
         : 'geral';
 
       await supabase.from('messages').insert([{
-        user_id: user.id,
-        content: displayText,
-        role: 'assistant',
+        user_id: user.id, content: displayText, role: 'assistant',
         intent: intent as "agenda" | "financeiro" | "tarefas" | "geral",
         action: action as any,
       }]);
@@ -349,6 +365,14 @@ const ChatInterface = ({ compact = false }: ChatInterfaceProps) => {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, streamingContent]);
+
+  // Track speaking state
+  useEffect(() => {
+    const checkSpeaking = setInterval(() => {
+      setIsSpeaking(speechSynthesis.speaking);
+    }, 200);
+    return () => clearInterval(checkSpeaking);
+  }, []);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -410,19 +434,43 @@ const ChatInterface = ({ compact = false }: ChatInterfaceProps) => {
   }, [isListening]);
 
   const speakText = (text: string) => {
-    speechSynthesis.cancel();
+    // If already speaking, stop
+    if (speechSynthesis.speaking) {
+      speechSynthesis.cancel();
+      setIsSpeaking(false);
+      return;
+    }
+
     const cleanText = stripMarkdownForSpeech(text);
     const utterance = new SpeechSynthesisUtterance(cleanText);
     utterance.lang = 'pt-BR';
-    utterance.rate = 1.35;
-    utterance.pitch = 1.2;
+    utterance.rate = 1.4;
+    utterance.pitch = 1.25;
     utterance.volume = 1;
+
+    // Find best female Portuguese voice
     const voices = speechSynthesis.getVoices();
-    const ptFemale = voices.find(
-      (v) => v.lang.startsWith('pt') && (v.name.toLowerCase().includes('female') || v.name.toLowerCase().includes('feminina') || v.name.includes('Google'))
-    );
-    if (ptFemale) utterance.voice = ptFemale;
+    const ptVoices = voices.filter((v) => v.lang.startsWith('pt'));
+    const femaleVoice = ptVoices.find((v) =>
+      v.name.toLowerCase().includes('female') ||
+      v.name.toLowerCase().includes('feminina') ||
+      v.name.includes('Google português do Brasil') ||
+      v.name.includes('Luciana') ||
+      v.name.includes('Francisca')
+    ) || ptVoices.find((v) => v.name.includes('Google')) || ptVoices[0];
+
+    if (femaleVoice) utterance.voice = femaleVoice;
+
+    utterance.onend = () => setIsSpeaking(false);
+    utterance.onerror = () => setIsSpeaking(false);
+
+    setIsSpeaking(true);
     speechSynthesis.speak(utterance);
+  };
+
+  const stopSpeaking = () => {
+    speechSynthesis.cancel();
+    setIsSpeaking(false);
   };
 
   const hasPendingVoice = !!pendingVoiceText;
@@ -438,7 +486,7 @@ const ChatInterface = ({ compact = false }: ChatInterfaceProps) => {
             <h2 className="text-2xl font-bold text-foreground mb-2">Olá! Eu sou a Aura 👋</h2>
             <p className="text-muted-foreground max-w-md">Sua assistente pessoal inteligente. Me pergunte qualquer coisa!</p>
             <div className="flex flex-wrap gap-2 mt-6 justify-center">
-              {['O que tenho hoje?', 'Comprei pão por 5 reais', 'Marcar reunião amanhã às 10h', 'Quanto gastei este mês?'].map((s) => (
+              {['O que tenho hoje?', 'Comprei pão por 5 reais', 'Transfere 100 da Carteira pro Nubank', 'Quanto gastei este mês?'].map((s) => (
                 <button key={s} onClick={() => setInput(s)} className="px-4 py-2 rounded-full bg-secondary text-secondary-foreground text-sm hover:bg-secondary/80 transition-colors">
                   {s}
                 </button>
@@ -469,14 +517,18 @@ const ChatInterface = ({ compact = false }: ChatInterfaceProps) => {
                 <p>{msg.content}</p>
               )}
               {msg.role === 'assistant' && (
-                <div className="flex items-center gap-2 mt-2">
+                <div className="flex items-center gap-2 mt-2 border-t border-border/30 pt-2">
                   <button
                     onClick={() => speakText(msg.content)}
-                    className="flex items-center gap-1 px-2 py-1 rounded-full bg-primary/10 text-primary hover:bg-primary/20 transition-colors text-xs font-medium"
-                    title="Ouvir resposta"
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                      isSpeaking
+                        ? 'bg-accent text-accent-foreground animate-pulse shadow-md'
+                        : 'bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm hover:shadow-md'
+                    }`}
+                    title={isSpeaking ? 'Parar' : 'Ouvir resposta'}
                   >
-                    <Volume2 className="w-3.5 h-3.5" />
-                    <span>Ouvir</span>
+                    {isSpeaking ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+                    <span>{isSpeaking ? 'Parar' : 'Ouvir'}</span>
                   </button>
                   {msg.action && (
                     <span className="text-xs text-primary flex items-center gap-1">
@@ -490,13 +542,13 @@ const ChatInterface = ({ compact = false }: ChatInterfaceProps) => {
         ))}
 
         {isStreaming && streamingContent && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex justify-start">
+          <div className="flex justify-start">
             <div className="max-w-[80%] px-4 py-3 rounded-2xl bg-chat-ai text-foreground rounded-bl-md shadow-soft text-sm">
               <div className="prose prose-sm max-w-none">
                 <ReactMarkdown>{stripAction(streamingContent)}</ReactMarkdown>
               </div>
             </div>
-          </motion.div>
+          </div>
         )}
 
         {isStreaming && !streamingContent && (
