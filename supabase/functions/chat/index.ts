@@ -9,12 +9,14 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { messages } = await req.json();
+    const { messages, accounts } = await req.json();
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
     const now = new Date();
     const brTime = now.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
+
+    const accountsList = (accounts || []).map((a: any) => `- ${a.name} (${a.type}, saldo: R$${Number(a.balance).toFixed(2)})`).join('\n');
 
     const systemPrompt = `Você é a Aura, assistente pessoal inteligente do sistema FamilIA.
 Personalidade: feminina, amigável, feliz, informal mas respeitosa, sem exageros.
@@ -23,26 +25,36 @@ Sempre responda em português brasileiro. Seja concisa e útil. Use emojis com m
 
 Data/hora atual (Brasil): ${brTime}
 
-AÇÕES AUTOMÁTICAS:
-Quando o usuário pedir para registrar gasto, receita, criar evento ou tarefa, inclua um bloco de ação no FINAL da resposta, APÓS o texto. Use este formato EXATO:
+CONTAS DO USUÁRIO:
+${accountsList || 'Nenhuma conta cadastrada (será criada automaticamente)'}
 
-Para gastos:
-:::ACTION:::{"type":"expense","amount":VALOR,"category":"CATEGORIA","description":"DESCRIÇÃO"}:::END_ACTION:::
+AÇÕES AUTOMÁTICAS:
+Quando o usuário pedir para registrar gasto, receita, criar evento ou editar transação, inclua um bloco de ação no FINAL da resposta, APÓS o texto. Use este formato EXATO:
+
+Para gastos (use account_name se o usuário especificar a conta):
+:::ACTION:::{"type":"expense","amount":VALOR,"category":"CATEGORIA","description":"DESCRIÇÃO","account_name":"NOME_CONTA"}:::END_ACTION:::
 
 Para receitas:
-:::ACTION:::{"type":"income","amount":VALOR,"category":"CATEGORIA","description":"DESCRIÇÃO"}:::END_ACTION:::
+:::ACTION:::{"type":"income","amount":VALOR,"category":"CATEGORIA","description":"DESCRIÇÃO","account_name":"NOME_CONTA"}:::END_ACTION:::
+
+Para mover transação para outra conta:
+:::ACTION:::{"type":"update_transaction","description":"DESCRIÇÃO_DA_TRANSAÇÃO","updates":{"account_name":"NOVA_CONTA"}}:::END_ACTION:::
 
 Para eventos:
 :::ACTION:::{"type":"event","title":"TÍTULO","start_time":"YYYY-MM-DDTHH:MM:SS","end_time":"YYYY-MM-DDTHH:MM:SS","description":"DESCRIÇÃO"}:::END_ACTION:::
 
 Categorias financeiras: alimentação, transporte, lazer, saúde, educação, moradia, vestuário, serviços, salário, freelance, investimento, presente, contas, outros
 
-IMPORTANTE: 
+IMPORTANTE:
 - O bloco :::ACTION::: deve ser sempre o ÚLTIMO conteúdo da resposta
 - Use valores numéricos (sem R$) no amount
 - Para datas relativas como "amanhã", "semana que vem", calcule a data real baseada na data atual
 - Sempre confirme a ação no texto antes do bloco
-- NÃO inclua o bloco de ação em mensagens que não são pedidos de ação`;
+- NÃO inclua o bloco de ação em mensagens que não são pedidos de ação
+- Se o usuário especificar uma conta (ex: "no Nubank", "na conta do banco"), use account_name correspondente
+- Se o usuário pedir para MOVER ou CORRIGIR uma transação para outra conta, use update_transaction
+- NUNCA duplique um lançamento ao corrigir — use update_transaction para mover
+- Se não especificar conta, omita account_name (será usado a primeira conta)`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",

@@ -19,7 +19,7 @@ interface Message {
 }
 
 interface ActionData {
-  type: 'expense' | 'income' | 'event';
+  type: 'expense' | 'income' | 'event' | 'update_transaction' | 'delete_transaction';
   amount?: number;
   category?: string;
   description?: string;
@@ -27,6 +27,9 @@ interface ActionData {
   start_time?: string;
   end_time?: string;
   location?: string;
+  account_name?: string;
+  transaction_id?: string;
+  updates?: Record<string, any>;
 }
 
 const stripAction = (text: string) => text.replace(/:::ACTION:::[\s\S]*?:::END_ACTION:::/g, '').trim();
@@ -55,6 +58,16 @@ const parseAction = (text: string): ActionData | null => {
   }
 };
 
+const getAccountByName = async (userId: string, name: string) => {
+  const { data } = await supabase
+    .from('accounts')
+    .select('id, name')
+    .eq('user_id', userId)
+    .ilike('name', `%${name}%`)
+    .limit(1);
+  return data?.[0] || null;
+};
+
 const getOrCreateDefaultAccount = async (userId: string) => {
   const { data: accounts } = await supabase.from('accounts').select('id').eq('user_id', userId).limit(1);
   if (accounts && accounts.length > 0) return accounts[0].id;
@@ -66,36 +79,134 @@ const getOrCreateDefaultAccount = async (userId: string) => {
   return newAccount?.id;
 };
 
+const logActivity = async (
+  userId: string,
+  actionType: string,
+  entityType: string,
+  entityId: string | null,
+  source: string,
+  details: Record<string, any>
+) => {
+  await supabase.from('activity_logs').insert({
+    user_id: userId,
+    action_type: actionType,
+    entity_type: entityType,
+    entity_id: entityId,
+    source,
+    details,
+  });
+};
+
 const processAction = async (action: ActionData, userId: string) => {
   try {
     if (action.type === 'expense' || action.type === 'income') {
-      const accountId = await getOrCreateDefaultAccount(userId);
+      let accountId: string | undefined;
+
+      // If account_name specified, find that account
+      if (action.account_name) {
+        const account = await getAccountByName(userId, action.account_name);
+        if (account) {
+          accountId = account.id;
+        }
+      }
+
+      // Fallback to default
+      if (!accountId) {
+        accountId = await getOrCreateDefaultAccount(userId);
+      }
       if (!accountId) return;
-      await supabase.from('transactions').insert({
+
+      const { data: tx } = await supabase.from('transactions').insert({
         user_id: userId,
         account_id: accountId,
         amount: action.amount!,
         type: action.type,
         category: action.category || 'outros',
         description: action.description || '',
-      });
+      }).select('id').single();
+
       const delta = action.type === 'income' ? action.amount! : -action.amount!;
-      const { data: account } = await supabase.from('accounts').select('balance').eq('id', accountId).single();
+      const { data: account } = await supabase.from('accounts').select('balance, name').eq('id', accountId).single();
       if (account) {
         await supabase.from('accounts').update({ balance: account.balance + delta }).eq('id', accountId);
       }
+
+      await logActivity(userId, 'create', 'transaction', tx?.id || null, 'aura', {
+        type: action.type,
+        amount: action.amount,
+        category: action.category,
+        description: action.description,
+        account_name: account?.name || 'Carteira',
+      });
+
       toast.success(
         `${action.type === 'expense' ? '💸 Gasto' : '💰 Receita'} registrado: R$ ${action.amount!.toFixed(2)} - ${action.description}`,
       );
+    } else if (action.type === 'update_transaction') {
+      // Find the most recent matching transaction to update
+      if (action.updates) {
+        const updates: Record<string, any> = { ...action.updates };
+
+        // If changing account, resolve account name to id
+        if (updates.account_name) {
+          const newAccount = await getAccountByName(userId, updates.account_name);
+          if (newAccount) {
+            updates.account_id = newAccount.id;
+            
+            // Get old transaction to reverse balance
+            const { data: oldTx } = await supabase
+              .from('transactions')
+              .select('*, accounts!inner(name, balance)')
+              .eq('user_id', userId)
+              .order('created_at', { ascending: false })
+              .limit(10);
+            
+            // Find the transaction to update (most recent matching description)
+            const target = oldTx?.find((t: any) => 
+              action.description && t.description?.toLowerCase().includes(action.description.toLowerCase())
+            ) || oldTx?.[0];
+
+            if (target) {
+              // Reverse old balance
+              const oldDelta = target.type === 'income' ? -target.amount : target.amount;
+              await supabase.from('accounts').update({ balance: (target as any).accounts.balance + oldDelta }).eq('id', target.account_id);
+
+              // Apply new balance
+              const newDelta = target.type === 'income' ? target.amount : -target.amount;
+              const { data: newAccData } = await supabase.from('accounts').select('balance').eq('id', newAccount.id).single();
+              if (newAccData) {
+                await supabase.from('accounts').update({ balance: newAccData.balance + newDelta }).eq('id', newAccount.id);
+              }
+
+              await supabase.from('transactions').update({ account_id: newAccount.id }).eq('id', target.id);
+
+              await logActivity(userId, 'update', 'transaction', target.id, 'aura', {
+                description: target.description,
+                old_account: (target as any).accounts.name,
+                new_account: newAccount.name,
+              });
+
+              toast.success(`✏️ Transação movida para ${newAccount.name}`);
+            }
+          }
+          delete updates.account_name;
+        }
+      }
     } else if (action.type === 'event') {
-      await supabase.from('events').insert({
+      const { data: ev } = await supabase.from('events').insert({
         user_id: userId,
         title: action.title!,
         start_time: action.start_time!,
         end_time: action.end_time || null,
         description: action.description || null,
         location: action.location || null,
+      }).select('id').single();
+
+      await logActivity(userId, 'create', 'event', ev?.id || null, 'aura', {
+        title: action.title,
+        start_time: action.start_time,
       });
+
       toast.success(`📅 Evento criado: ${action.title}`);
     }
   } catch (err: any) {
@@ -147,13 +258,16 @@ const ChatInterface = ({ compact = false }: ChatInterfaceProps) => {
         { role: 'user' as const, content },
       ];
 
+      // Send user's accounts list for context
+      const { data: userAccounts } = await supabase.from('accounts').select('id, name, type, balance').eq('user_id', user.id);
+
       const resp = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
         },
-        body: JSON.stringify({ messages: allMessages }),
+        body: JSON.stringify({ messages: allMessages, accounts: userAccounts || [] }),
       });
 
       if (!resp.ok) {
@@ -197,7 +311,7 @@ const ChatInterface = ({ compact = false }: ChatInterfaceProps) => {
 
       const action = parseAction(fullContent);
       const displayText = stripAction(fullContent);
-      const intent = action?.type === 'expense' || action?.type === 'income'
+      const intent = action?.type === 'expense' || action?.type === 'income' || action?.type === 'update_transaction'
         ? 'financeiro'
         : action?.type === 'event'
         ? 'agenda'
@@ -223,6 +337,7 @@ const ChatInterface = ({ compact = false }: ChatInterfaceProps) => {
       queryClient.invalidateQueries({ queryKey: ['accounts'] });
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
       queryClient.invalidateQueries({ queryKey: ['events'] });
+      queryClient.invalidateQueries({ queryKey: ['activity_logs'] });
     },
     onError: (err: any) => {
       setIsStreaming(false);
