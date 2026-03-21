@@ -4,7 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Send, Sparkles, Volume2, Mic, MicOff, CheckCircle2 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import ReactMarkdown from 'react-markdown';
 import { toast } from 'sonner';
@@ -339,42 +339,40 @@ const ChatInterface = ({ compact = false }: ChatInterfaceProps) => {
           </div>
         )}
 
-        <AnimatePresence>
-          {messages.map((msg) => (
-            <motion.div key={msg.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-              <div className={`max-w-[80%] px-4 py-3 rounded-2xl text-sm ${
-                msg.role === 'user'
-                  ? 'bg-chat-user text-foreground rounded-br-md'
-                  : 'bg-chat-ai text-foreground rounded-bl-md shadow-soft'
-              }`}>
-                {msg.role === 'assistant' ? (
-                  <div className="prose prose-sm max-w-none">
-                    <ReactMarkdown>{msg.content}</ReactMarkdown>
-                  </div>
-                ) : (
-                  <p>{msg.content}</p>
-                )}
-                {msg.role === 'assistant' && (
-                  <div className="flex items-center gap-2 mt-2">
-                    <button
-                      onClick={() => speakText(msg.content)}
-                      className="flex items-center gap-1 px-2 py-1 rounded-full bg-primary/10 text-primary hover:bg-primary/20 transition-colors text-xs font-medium"
-                      title="Ouvir resposta"
-                    >
-                      <Volume2 className="w-3.5 h-3.5" />
-                      <span>Ouvir</span>
-                    </button>
-                    {msg.action && (
-                      <span className="text-xs text-primary flex items-center gap-1">
-                        <CheckCircle2 className="w-3 h-3" /> Ação executada
-                      </span>
-                    )}
-                  </div>
-                )}
-              </div>
-            </motion.div>
-          ))}
-        </AnimatePresence>
+        {messages.map((msg) => (
+          <div key={msg.id} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+            <div className={`max-w-[80%] px-4 py-3 rounded-2xl text-sm ${
+              msg.role === 'user'
+                ? 'bg-chat-user text-foreground rounded-br-md'
+                : 'bg-chat-ai text-foreground rounded-bl-md shadow-soft'
+            }`}>
+              {msg.role === 'assistant' ? (
+                <div className="prose prose-sm max-w-none">
+                  <ReactMarkdown>{msg.content}</ReactMarkdown>
+                </div>
+              ) : (
+                <p>{msg.content}</p>
+              )}
+              {msg.role === 'assistant' && (
+                <div className="flex items-center gap-2 mt-2">
+                  <button
+                    onClick={() => speakText(msg.content)}
+                    className="flex items-center gap-1 px-2 py-1 rounded-full bg-primary/10 text-primary hover:bg-primary/20 transition-colors text-xs font-medium"
+                    title="Ouvir resposta"
+                  >
+                    <Volume2 className="w-3.5 h-3.5" />
+                    <span>Ouvir</span>
+                  </button>
+                  {msg.action && (
+                    <span className="text-xs text-primary flex items-center gap-1">
+                      <CheckCircle2 className="w-3 h-3" /> Ação executada
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
 
         {isStreaming && streamingContent && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex justify-start">
