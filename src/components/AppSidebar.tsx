@@ -1,7 +1,7 @@
 import { useAuth } from '@/hooks/useAuth';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { cn } from '@/lib/utils';
-import { MessageCircle, Calendar, Wallet, Users, Settings, LogOut, LayoutDashboard, Sparkles, Shield, Menu } from 'lucide-react';
+import { MessageCircle, Calendar, Wallet, Users, Settings, LogOut, LayoutDashboard, Sparkles, Shield } from 'lucide-react';
 import { useLocation, Link } from 'react-router-dom';
 
 const navItems = [
@@ -35,7 +35,7 @@ const AppSidebar = ({ onClose }: AppSidebarProps) => {
         </span>
       </div>
 
-      <nav className="flex-1 px-3 space-y-1">
+      <nav className="flex-1 px-3 space-y-2">
         {navItems.map((item) => {
           const isActive = location.pathname === item.path;
           return (
@@ -44,13 +44,18 @@ const AppSidebar = ({ onClose }: AppSidebarProps) => {
               to={item.path}
               onClick={handleNav}
               className={cn(
-                'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors',
+                'flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200',
                 isActive
-                  ? 'bg-sidebar-accent text-sidebar-primary'
-                  : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground'
+                  ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-lg shadow-primary/30 scale-[1.02]'
+                  : 'bg-sidebar-accent/50 text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-foreground hover:shadow-md hover:scale-[1.01] active:scale-[0.98]'
               )}
             >
-              <item.icon className="w-4 h-4" />
+              <div className={cn(
+                'w-8 h-8 rounded-lg flex items-center justify-center transition-colors',
+                isActive ? 'bg-white/20' : 'bg-sidebar-accent'
+              )}>
+                <item.icon className="w-4 h-4" />
+              </div>
               {item.label}
             </Link>
           );
@@ -61,13 +66,18 @@ const AppSidebar = ({ onClose }: AppSidebarProps) => {
             to="/app/admin"
             onClick={handleNav}
             className={cn(
-              'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors',
+              'flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200',
               location.pathname === '/app/admin'
-                ? 'bg-sidebar-accent text-sidebar-primary'
-                : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground'
+                ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-lg shadow-primary/30 scale-[1.02]'
+                : 'bg-sidebar-accent/50 text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-foreground hover:shadow-md hover:scale-[1.01] active:scale-[0.98]'
             )}
           >
-            <Shield className="w-4 h-4" />
+            <div className={cn(
+              'w-8 h-8 rounded-lg flex items-center justify-center transition-colors',
+              location.pathname === '/app/admin' ? 'bg-white/20' : 'bg-sidebar-accent'
+            )}>
+              <Shield className="w-4 h-4" />
+            </div>
             Admin
           </Link>
         )}
