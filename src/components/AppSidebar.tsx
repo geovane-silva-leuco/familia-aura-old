@@ -1,7 +1,7 @@
 import { useAuth } from '@/hooks/useAuth';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { cn } from '@/lib/utils';
-import { MessageCircle, Calendar, Wallet, Users, Settings, LogOut, LayoutDashboard, Sparkles, Shield } from 'lucide-react';
+import { MessageCircle, Calendar, Wallet, Users, Settings, LogOut, LayoutDashboard, Sparkles, Shield, ClipboardList } from 'lucide-react';
 import { useLocation, Link } from 'react-router-dom';
 
 const navItems = [
@@ -10,6 +10,7 @@ const navItems = [
   { icon: Calendar, label: 'Agenda', path: '/app/calendar' },
   { icon: Wallet, label: 'Financeiro', path: '/app/finance' },
   { icon: Users, label: 'Grupos', path: '/app/groups' },
+  { icon: ClipboardList, label: 'Log de Atividades', path: '/app/logs' },
   { icon: Settings, label: 'Configurações', path: '/app/settings' },
 ];
 

@@ -221,6 +221,27 @@ const Auth = () => {
             </Button>
           </form>
 
+          {isLogin && (
+            <p className="text-center">
+              <button
+                onClick={async () => {
+                  if (!email) {
+                    toast.error('Digite seu email primeiro');
+                    return;
+                  }
+                  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+                    redirectTo: `${window.location.origin}/reset-password`,
+                  });
+                  if (error) toast.error(error.message);
+                  else toast.success('Email de recuperação enviado! Verifique sua caixa de entrada.');
+                }}
+                className="text-sm text-primary font-medium hover:underline"
+              >
+                Esqueceu a senha?
+              </button>
+            </p>
+          )}
+
           <p className="text-center text-sm text-muted-foreground">
             {isLogin ? 'Não tem conta?' : 'Já tem conta?'}{' '}
             <button

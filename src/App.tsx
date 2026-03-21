@@ -14,6 +14,8 @@ import GroupsPage from "./pages/GroupsPage";
 import SettingsPage from "./pages/SettingsPage";
 import AdminPage from "./pages/AdminPage";
 import NotFound from "./pages/NotFound";
+import ResetPassword from "./pages/ResetPassword";
+import ActivityLogPage from "./pages/ActivityLogPage";
 
 const queryClient = new QueryClient();
 
@@ -27,6 +29,7 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Navigate to="/app" replace />} />
             <Route path="/auth" element={<Auth />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/app" element={<AppLayout />}>
               <Route index element={<ChatPage />} />
               <Route path="dashboard" element={<DashboardPage />} />
@@ -35,6 +38,7 @@ const App = () => (
               <Route path="groups" element={<GroupsPage />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="admin" element={<AdminPage />} />
+              <Route path="logs" element={<ActivityLogPage />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>
