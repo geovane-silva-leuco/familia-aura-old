@@ -10,6 +10,12 @@ import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import { Mail, Lock, User, Sparkles } from 'lucide-react';
 
+const getPreferredLocale = () => {
+  if (typeof navigator === 'undefined') return 'pt-BR';
+
+  return navigator.languages?.find(Boolean) || navigator.language || 'pt-BR';
+};
+
 const Auth = () => {
   const { user, loading } = useAuth();
   const [isLogin, setIsLogin] = useState(true);
@@ -57,9 +63,16 @@ const Auth = () => {
 
   const handleGoogleLogin = async () => {
     try {
-      const result = await lovable.auth.signInWithOAuth('google');
+      const result = await lovable.auth.signInWithOAuth('google', {
+        redirect_uri: window.location.origin,
+        extraParams: {
+          prompt: 'select_account',
+          hl: getPreferredLocale(),
+        },
+      });
+
       if (result.error) {
-        toast.error('Erro ao conectar com Google');
+        toast.error(result.error.message || 'Erro ao conectar com Google');
       }
     } catch {
       toast.error('Erro ao conectar com Google');
