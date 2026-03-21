@@ -4,13 +4,8 @@ import { Card } from '@/components/ui/card';
 import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Bot, User, TrendingUp, TrendingDown, Calendar, CreditCard, Edit, Plus, Trash2 } from 'lucide-react';
-
-const iconMap: Record<string, any> = {
-  transaction: CreditCard,
-  event: Calendar,
-  account: CreditCard,
-};
+import { Bot, User, CreditCard, Calendar, Plus, Edit, Trash2, ArrowUpDown } from 'lucide-react';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 const actionLabel: Record<string, string> = {
   create: 'Criação',
@@ -41,72 +36,92 @@ const ActivityLogPage = () => {
         .select('*')
         .eq('user_id', user!.id)
         .order('created_at', { ascending: false })
-        .limit(100);
+        .limit(200);
       return data || [];
     },
     enabled: !!user,
   });
 
   return (
-    <div className="p-6 h-full overflow-y-auto space-y-6">
-      <h1 className="text-2xl font-bold text-foreground">Log de Atividades</h1>
-      <p className="text-sm text-muted-foreground">Histórico de todas as alterações e lançamentos do sistema</p>
+    <div className="p-4 md:p-6 h-full overflow-y-auto space-y-4">
+      <div>
+        <h1 className="text-xl font-bold text-foreground">Log de Atividades</h1>
+        <p className="text-xs text-muted-foreground">Histórico de alterações e lançamentos</p>
+      </div>
 
       {logs.length === 0 ? (
         <Card className="p-8 text-center shadow-soft border-border">
-          <p className="text-muted-foreground">Nenhuma atividade registrada ainda.</p>
+          <p className="text-muted-foreground text-sm">Nenhuma atividade registrada ainda.</p>
         </Card>
       ) : (
-        <div className="space-y-2">
-          {logs.map((log: any) => {
-            const EntityIcon = iconMap[log.entity_type] || CreditCard;
-            const ActionIcon = actionIcon[log.action_type] || Edit;
-            const isAura = log.source === 'aura';
-            const details = log.details || {};
+        <Card className="shadow-soft border-border overflow-hidden">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-muted/50">
+                <TableHead className="w-[60px] text-[10px] font-semibold uppercase">Fonte</TableHead>
+                <TableHead className="text-[10px] font-semibold uppercase">Ação</TableHead>
+                <TableHead className="text-[10px] font-semibold uppercase">Tipo</TableHead>
+                <TableHead className="text-[10px] font-semibold uppercase">Descrição</TableHead>
+                <TableHead className="text-[10px] font-semibold uppercase text-right">Valor</TableHead>
+                <TableHead className="text-[10px] font-semibold uppercase text-right w-[100px]">Data</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {logs.map((log: any) => {
+                const isAura = log.source === 'aura';
+                const details = log.details || {};
+                const ActionIcon = actionIcon[log.action_type] || Edit;
 
-            return (
-              <Card key={log.id} className="p-4 shadow-soft border-border">
-                <div className="flex items-start gap-3">
-                  <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${isAura ? 'bg-primary/10' : 'bg-muted'}`}>
-                    {isAura ? <Bot className="w-5 h-5 text-primary" /> : <User className="w-5 h-5 text-muted-foreground" />}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${isAura ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
-                        {isAura ? '🤖 Aura' : '👤 Manual'}
+                return (
+                  <TableRow key={log.id} className="hover:bg-muted/30">
+                    <TableCell className="py-2">
+                      <span className={`inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+                        isAura ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'
+                      }`}>
+                        {isAura ? <Bot className="w-3 h-3" /> : <User className="w-3 h-3" />}
+                        {isAura ? 'Aura' : 'Manual'}
                       </span>
-                      <span className="text-xs text-muted-foreground flex items-center gap-1">
-                        <ActionIcon className="w-3 h-3" />
+                    </TableCell>
+                    <TableCell className="py-2">
+                      <span className="text-xs flex items-center gap-1">
+                        <ActionIcon className="w-3 h-3 text-muted-foreground" />
                         {actionLabel[log.action_type] || log.action_type}
                       </span>
-                      <span className="text-xs text-muted-foreground flex items-center gap-1">
-                        <EntityIcon className="w-3 h-3" />
-                        {entityLabel[log.entity_type] || log.entity_type}
+                    </TableCell>
+                    <TableCell className="py-2">
+                      <span className="text-xs">{entityLabel[log.entity_type] || log.entity_type}</span>
+                    </TableCell>
+                    <TableCell className="py-2">
+                      <p className="text-xs text-foreground truncate max-w-[200px]">
+                        {details.description || details.title || details.name || '-'}
+                      </p>
+                      {details.old_account && details.new_account && (
+                        <p className="text-[10px] text-muted-foreground flex items-center gap-0.5">
+                          <ArrowUpDown className="w-2.5 h-2.5" />
+                          {details.old_account} → {details.new_account}
+                        </p>
+                      )}
+                    </TableCell>
+                    <TableCell className="py-2 text-right">
+                      {details.amount ? (
+                        <span className={`text-xs font-semibold ${details.type === 'income' ? 'text-primary' : 'text-accent'}`}>
+                          {details.type === 'income' ? '+' : '-'}R$ {Number(details.amount).toFixed(2)}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">-</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="py-2 text-right">
+                      <span className="text-[10px] text-muted-foreground">
+                        {format(new Date(log.created_at), "dd/MM HH:mm", { locale: ptBR })}
                       </span>
-                    </div>
-                    <p className="text-sm font-medium text-foreground mt-1">
-                      {details.description || details.title || `${entityLabel[log.entity_type] || log.entity_type} ${actionLabel[log.action_type]?.toLowerCase() || ''}`}
-                    </p>
-                    {details.amount && (
-                      <p className={`text-sm font-semibold ${details.type === 'income' ? 'text-primary' : 'text-accent'}`}>
-                        {details.type === 'income' ? '+' : '-'}R$ {Number(details.amount).toFixed(2)}
-                        {details.category && <span className="text-xs text-muted-foreground ml-2">• {details.category}</span>}
-                      </p>
-                    )}
-                    {details.old_account && details.new_account && (
-                      <p className="text-xs text-muted-foreground mt-1">
-                        Conta: {details.old_account} → {details.new_account}
-                      </p>
-                    )}
-                  </div>
-                  <span className="text-xs text-muted-foreground shrink-0">
-                    {format(new Date(log.created_at), "dd/MM HH:mm", { locale: ptBR })}
-                  </span>
-                </div>
-              </Card>
-            );
-          })}
-        </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </Card>
       )}
     </div>
   );
