@@ -444,8 +444,8 @@ const ChatInterface = ({ compact = false }: ChatInterfaceProps) => {
     const cleanText = stripMarkdownForSpeech(text);
     const utterance = new SpeechSynthesisUtterance(cleanText);
     utterance.lang = 'pt-BR';
-    utterance.rate = 1.4;
-    utterance.pitch = 1.25;
+    utterance.rate = 1.25;
+    utterance.pitch = 1.15;
     utterance.volume = 1;
 
     // Find best female Portuguese voice
