@@ -26,34 +26,32 @@
   // ===== READ MESSAGES =====
   function readMessages(count = 20) {
     const messages = [];
-    
-    // WhatsApp Web message selectors (2024+ structure)
-    const msgElements = document.querySelectorAll('[data-pre-plain-text], .message-in .copyable-text, .message-out .copyable-text');
-    
-    if (msgElements.length === 0) {
-      // Fallback: try to read from the visible message bubbles
-      const bubbles = document.querySelectorAll('.message-in, .message-out');
-      bubbles.forEach(bubble => {
-        const isIncoming = bubble.classList.contains('message-in');
-        const textEl = bubble.querySelector('.selectable-text');
-        if (textEl) {
-          messages.push({
-            sender: isIncoming ? 'Contato' : 'Eu',
-            text: textEl.innerText.trim(),
-            type: isIncoming ? 'in' : 'out'
-          });
-        }
-      });
-    } else {
-      msgElements.forEach(el => {
-        const prePlain = el.getAttribute('data-pre-plain-text');
-        const msgBubble = el.closest('.message-in, .message-out');
-        const isIncoming = msgBubble?.classList.contains('message-in');
-        const textEl = el.querySelector('.selectable-text') || el;
+
+    // Strategy 1: Find all message rows in the conversation panel
+    const selectors = [
+      // 2025+ WhatsApp Web selectors
+      '[data-pre-plain-text]',
+      '.message-in .copyable-text[data-tab]',
+      '.message-out .copyable-text[data-tab]',
+      '.message-in .copyable-text',
+      '.message-out .copyable-text',
+      // Broader fallback
+      '[class*="message-in"] [class*="selectable-text"]',
+      '[class*="message-out"] [class*="selectable-text"]',
+    ];
+
+    // Try each selector strategy
+    for (const selector of selectors) {
+      if (messages.length > 0) break;
+      const els = document.querySelectorAll(selector);
+      els.forEach(el => {
+        const bubble = el.closest('[class*="message-in"], [class*="message-out"]');
+        const isIncoming = bubble ? /message-in/.test(bubble.className) : false;
+        const textEl = el.querySelector('[class*="selectable-text"]') || el;
         const text = textEl?.innerText?.trim();
-        
-        if (text) {
+        if (text && text.length > 0) {
           let sender = isIncoming ? 'Contato' : 'Eu';
+          const prePlain = el.getAttribute('data-pre-plain-text') || el.closest('[data-pre-plain-text]')?.getAttribute('data-pre-plain-text');
           if (prePlain) {
             const match = prePlain.match(/\]\s*(.+?):/);
             if (match) sender = match[1].trim();
@@ -63,7 +61,31 @@
       });
     }
 
-    return messages.slice(-count);
+    // Strategy 2: Brute-force - find any span with selectable-text inside #main
+    if (messages.length === 0) {
+      const mainPanel = document.querySelector('#main');
+      if (mainPanel) {
+        const allSpans = mainPanel.querySelectorAll('span[dir="ltr"], span[dir="rtl"], span.selectable-text span');
+        allSpans.forEach(span => {
+          const text = span.innerText?.trim();
+          if (text && text.length > 1 && text.length < 5000) {
+            const row = span.closest('[data-id]') || span.closest('[class*="message"]');
+            const isIncoming = row ? /message-in|_in/.test(row.className || '') : false;
+            messages.push({ sender: isIncoming ? 'Contato' : 'Eu', text, type: isIncoming ? 'in' : 'out' });
+          }
+        });
+      }
+    }
+
+    // Deduplicate by text
+    const seen = new Set();
+    const unique = messages.filter(m => {
+      if (seen.has(m.text)) return false;
+      seen.add(m.text);
+      return true;
+    });
+
+    return unique.slice(-count);
   }
 
   // ===== INSERT TEXT INTO WHATSAPP INPUT =====
