@@ -63,24 +63,35 @@ const AppSidebar = ({ onClose }: AppSidebarProps) => {
         })}
 
         {isAdmin && (
-          <Link
-            to="/app/admin"
-            onClick={handleNav}
-            className={cn(
-              'flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200',
-              location.pathname === '/app/admin'
-                ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-lg shadow-primary/30 scale-[1.02]'
-                : 'bg-sidebar-accent/50 text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-foreground hover:shadow-md hover:scale-[1.01] active:scale-[0.98]'
-            )}
-          >
-            <div className={cn(
-              'w-8 h-8 rounded-lg flex items-center justify-center transition-colors',
-              location.pathname === '/app/admin' ? 'bg-white/20' : 'bg-sidebar-accent'
-            )}>
-              <Shield className="w-4 h-4" />
-            </div>
-            Admin
-          </Link>
+          <>
+            {[
+              { icon: MessageSquare, label: 'WhatsApp', path: '/app/whatsapp' },
+              { icon: Shield, label: 'Admin', path: '/app/admin' },
+            ].map((item) => {
+              const isActive = location.pathname === item.path;
+              return (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  onClick={handleNav}
+                  className={cn(
+                    'flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200',
+                    isActive
+                      ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-lg shadow-primary/30 scale-[1.02]'
+                      : 'bg-sidebar-accent/50 text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-foreground hover:shadow-md hover:scale-[1.01] active:scale-[0.98]'
+                  )}
+                >
+                  <div className={cn(
+                    'w-8 h-8 rounded-lg flex items-center justify-center transition-colors',
+                    isActive ? 'bg-white/20' : 'bg-sidebar-accent'
+                  )}>
+                    <item.icon className="w-4 h-4" />
+                  </div>
+                  {item.label}
+                </Link>
+              );
+            })}
+          </>
         )}
       </nav>
 
