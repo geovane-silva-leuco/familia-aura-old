@@ -276,9 +276,16 @@
   async function handleAction(mode) {
     if (isProcessing) return;
 
+    // Check if a conversation is open
+    const mainPanel = document.querySelector('#main, [data-tab="conversation"]');
+    if (!mainPanel) {
+      showPanelError('Abra uma conversa no WhatsApp primeiro para usar a Aura.');
+      return;
+    }
+
     const messages = readMessages(20);
     if (messages.length === 0) {
-      alert('Aura: Não encontrei mensagens. Abra uma conversa primeiro.');
+      showPanelError('Não consegui ler as mensagens. Tente rolar a conversa um pouco e clique novamente.');
       return;
     }
 
