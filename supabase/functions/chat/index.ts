@@ -43,6 +43,9 @@ Para transferência entre contas:
 Para mover transação para outra conta:
 :::ACTION:::{"type":"update_transaction","description":"DESCRIÇÃO_DA_TRANSAÇÃO","updates":{"account_name":"NOVA_CONTA"}}:::END_ACTION:::
 
+Para renomear conta:
+:::ACTION:::{"type":"rename_account","old_name":"NOME_ATUAL","new_name":"NOVO_NOME"}:::END_ACTION:::
+
 Para eventos:
 :::ACTION:::{"type":"event","title":"TÍTULO","start_time":"YYYY-MM-DDTHH:MM:SS","end_time":"YYYY-MM-DDTHH:MM:SS","description":"DESCRIÇÃO"}:::END_ACTION:::
 
@@ -57,6 +60,7 @@ IMPORTANTE:
 - Se o usuário especificar uma conta (ex: "no Nubank", "na conta do banco"), use account_name correspondente
 - Se o usuário pedir para TRANSFERIR dinheiro entre contas (ex: "transfere 100 da carteira pro nubank"), use type "transfer" com from_account e to_account
 - Se o usuário pedir para MOVER ou CORRIGIR uma transação para outra conta, use update_transaction
+- Se o usuário pedir para RENOMEAR uma conta (ex: "mudar BB para Banco do Brasil"), use rename_account
 - NUNCA duplique um lançamento ao corrigir — use update_transaction para mover
 - Se o saldo ficará negativo após a operação, AVISE o usuário antes no texto
 - Se não especificar conta, omita account_name (será usado a primeira conta)${folderInstructions ? `\n\nINSTRUÇÕES ADICIONAIS DA PASTA:\n${folderInstructions}` : ''}`;
