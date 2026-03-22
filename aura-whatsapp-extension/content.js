@@ -268,8 +268,18 @@
   function updatePanelResult(text) {
     const resultText = document.getElementById('aura-result-text');
     if (resultText) {
-      // Clean markdown bold markers for display
       resultText.innerText = text.replace(/\*\*/g, '').replace(/\*/g, '');
+    }
+  }
+
+  function showPanelError(msg) {
+    const result = document.getElementById('aura-result');
+    const resultLabel = document.getElementById('aura-result-label');
+    const resultText = document.getElementById('aura-result-text');
+    if (result && resultLabel && resultText) {
+      resultLabel.textContent = '⚠️ Atenção';
+      resultText.innerText = msg;
+      result.style.display = 'block';
     }
   }
 
