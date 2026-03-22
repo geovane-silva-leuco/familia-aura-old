@@ -118,35 +118,60 @@ const MANIFEST = `{
   }
 }`;
 
-const CONTENT_JS = `// Aura WhatsApp Extension - Content Script v1.1.0
+const CONTENT_JS = `// Aura WhatsApp Extension - Content Script v1.2.0
 (function () {
   'use strict';
 
-  const SUPABASE_URL = 'https://owkfueonihguyxcmeugu.supabase.co';
-  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im93a2Z1ZW9uaWhndXl4Y21ldWd1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM5NjUzMzMsImV4cCI6MjA4OTU0MTMzM30.t06xpnHdRH7R1ihhyV7tWspb3rYOKgkPliKSZZ8bveg';
+  var SUPABASE_URL = 'https://owkfueonihguyxcmeugu.supabase.co';
+  var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im93a2Z1ZW9uaWhndXl4Y21ldWd1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM5NjUzMzMsImV4cCI6MjA4OTU0MTMzM30.t06xpnHdRH7R1ihhyV7tWspb3rYOKgkPliKSZZ8bveg';
 
-  let panelOpen = false;
-  let isProcessing = false;
-
-  function waitForChat(callback) {
-    const check = setInterval(() => {
-      const mainPanel = document.querySelector('#main, [data-tab="conversation"]');
-      if (mainPanel) { clearInterval(check); callback(); }
-    }, 2000);
-  }
+  var panelOpen = false;
+  var isProcessing = false;
 
   function readMessages(count) {
     count = count || 20;
-    const messages = [];
-    const bubbles = document.querySelectorAll('.message-in, .message-out');
-    bubbles.forEach(function(bubble) {
-      const isIn = bubble.classList.contains('message-in');
-      const textEl = bubble.querySelector('.selectable-text');
-      if (textEl) {
-        messages.push({ sender: isIn ? 'Contato' : 'Eu', text: textEl.innerText.trim(), type: isIn ? 'in' : 'out' });
+    var messages = [];
+    var selectors = [
+      '[data-pre-plain-text]',
+      '.message-in .copyable-text',
+      '.message-out .copyable-text',
+      '[class*="message-in"] [class*="selectable-text"]',
+      '[class*="message-out"] [class*="selectable-text"]'
+    ];
+    for (var s = 0; s < selectors.length; s++) {
+      if (messages.length > 0) break;
+      var els = document.querySelectorAll(selectors[s]);
+      els.forEach(function(el) {
+        var bubble = el.closest('[class*="message-in"], [class*="message-out"]');
+        var isIn = bubble ? /message-in/.test(bubble.className) : false;
+        var textEl = el.querySelector('[class*="selectable-text"]') || el;
+        var text = textEl && textEl.innerText ? textEl.innerText.trim() : '';
+        if (text.length > 0) {
+          var sender = isIn ? 'Contato' : 'Eu';
+          var pp = el.getAttribute('data-pre-plain-text');
+          if (!pp && el.closest('[data-pre-plain-text]')) pp = el.closest('[data-pre-plain-text]').getAttribute('data-pre-plain-text');
+          if (pp) { var m = pp.match(/\\]\\\\s*(.+?):/); if (m) sender = m[1].trim(); }
+          messages.push({ sender: sender, text: text, type: isIn ? 'in' : 'out' });
+        }
+      });
+    }
+    if (messages.length === 0) {
+      var mainPanel = document.querySelector('#main');
+      if (mainPanel) {
+        var spans = mainPanel.querySelectorAll('span[dir="ltr"], span[dir="rtl"]');
+        spans.forEach(function(span) {
+          var text = span.innerText ? span.innerText.trim() : '';
+          if (text.length > 1 && text.length < 5000) {
+            var row = span.closest('[data-id]') || span.closest('[class*="message"]');
+            var isIn = row ? /message-in|_in/.test(row.className || '') : false;
+            messages.push({ sender: isIn ? 'Contato' : 'Eu', text: text, type: isIn ? 'in' : 'out' });
+          }
+        });
       }
-    });
-    return messages.slice(-count);
+    }
+    var seen = {};
+    var unique = messages.filter(function(m) { if (seen[m.text]) return false; seen[m.text] = true; return true; });
+    return unique.slice(-count);
   }
 
   function insertTextIntoChat(text) {
@@ -154,7 +179,7 @@ const CONTENT_JS = `// Aura WhatsApp Extension - Content Script v1.1.0
       || document.querySelector('footer [contenteditable="true"]')
       || document.querySelector('#main footer [contenteditable="true"]')
       || document.querySelector('[role="textbox"][contenteditable="true"]');
-    if (!box) { alert('Aura: Abra uma conversa primeiro.'); return false; }
+    if (!box) { showPanelError('Abra uma conversa primeiro.'); return false; }
     box.focus();
     box.innerHTML = '';
     document.execCommand('insertText', false, text);
@@ -169,20 +194,16 @@ const CONTENT_JS = `// Aura WhatsApp Extension - Content Script v1.1.0
       advise: 'Analise esta conversa e de conselhos praticos:\\n\\n' + conversationText,
       reply: 'Gere uma resposta natural para esta conversa. Escreva APENAS o texto da resposta:\\n\\n' + conversationText
     };
-
     var response = await fetch(SUPABASE_URL + '/functions/v1/whatsapp-assist', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + SUPABASE_ANON_KEY },
       body: JSON.stringify({ messages: [{ role: 'user', content: prompts[mode] }], mode: mode })
     });
-
     if (!response.ok) throw new Error('Erro na API');
-
     var reader = response.body.getReader();
     var decoder = new TextDecoder();
     var fullContent = '';
     var buffer = '';
-
     while (true) {
       var chunk = await reader.read();
       if (chunk.done) break;
@@ -192,7 +213,7 @@ const CONTENT_JS = `// Aura WhatsApp Extension - Content Script v1.1.0
         var line = buffer.slice(0, idx);
         buffer = buffer.slice(idx + 1);
         if (line.endsWith('\\r')) line = line.slice(0, -1);
-        if (!line.startsWith('data: ')) continue;
+        if (line.indexOf('data: ') !== 0) continue;
         var jsonStr = line.slice(6).trim();
         if (jsonStr === '[DONE]') break;
         try {
@@ -222,7 +243,6 @@ const CONTENT_JS = `// Aura WhatsApp Extension - Content Script v1.1.0
     panel.className = 'aura-panel-closed';
     panel.innerHTML = '<div class="aura-panel-header"><div class="aura-panel-title"><span>✨</span><span>Aura Assistant</span></div><button id="aura-close-btn" class="aura-close-btn">✕</button></div><div class="aura-panel-body"><div class="aura-info"><p>Abra uma conversa e clique em uma ação.</p></div><div class="aura-actions"><button class="aura-action-btn" data-mode="summarize">📋 Resumir</button><button class="aura-action-btn" data-mode="advise">💡 Aconselhar</button><button class="aura-action-btn" data-mode="reply">💬 Responder</button></div><div id="aura-result" class="aura-result" style="display:none;"><div class="aura-result-header"><span id="aura-result-label"></span><div class="aura-result-actions"><button id="aura-copy-btn" class="aura-small-btn">📋</button><button id="aura-insert-btn" class="aura-small-btn" style="display:none;">📝</button></div></div><div id="aura-result-text" class="aura-result-text"></div></div><div id="aura-loading" class="aura-loading" style="display:none;"><div class="aura-spinner"></div><span>Aura pensando...</span></div></div>';
     document.body.appendChild(panel);
-
     document.getElementById('aura-close-btn').addEventListener('click', togglePanel);
     panel.querySelectorAll('.aura-action-btn').forEach(function(btn) {
       btn.addEventListener('click', function() { handleAction(btn.dataset.mode); });
@@ -250,10 +270,23 @@ const CONTENT_JS = `// Aura WhatsApp Extension - Content Script v1.1.0
     if (el) el.innerText = text.replace(/\\*\\*/g, '').replace(/\\*/g, '');
   }
 
+  function showPanelError(msg) {
+    var result = document.getElementById('aura-result');
+    var label = document.getElementById('aura-result-label');
+    var txt = document.getElementById('aura-result-text');
+    if (result && label && txt) {
+      label.textContent = '⚠️ Atenção';
+      txt.innerText = msg;
+      result.style.display = 'block';
+    }
+  }
+
   async function handleAction(mode) {
     if (isProcessing) return;
+    var mainPanel = document.querySelector('#main, [data-tab="conversation"]');
+    if (!mainPanel) { showPanelError('Abra uma conversa no WhatsApp primeiro para usar a Aura.'); return; }
     var messages = readMessages(20);
-    if (messages.length === 0) { alert('Aura: Abra uma conversa primeiro.'); return; }
+    if (messages.length === 0) { showPanelError('Não consegui ler as mensagens. Tente rolar a conversa e clique novamente.'); return; }
     isProcessing = true;
     var loading = document.getElementById('aura-loading');
     var result = document.getElementById('aura-result');
@@ -280,7 +313,7 @@ const CONTENT_JS = `// Aura WhatsApp Extension - Content Script v1.1.0
   }
 
   function init() {
-    console.log('[Aura] Extension v1.1.0 loaded');
+    console.log('[Aura] Extension v1.2.0 loaded');
     createFAB();
     createPanel();
   }
