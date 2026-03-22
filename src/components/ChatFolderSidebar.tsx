@@ -79,97 +79,103 @@ const ChatFolderSidebar = ({ activeFolderId, onSelectFolder }: ChatFolderSidebar
     mutationFn: async (id: string) => {
       await supabase.from('chat_folders').delete().eq('id', id);
     },
-    onSuccess: () => {
+    onSuccess: (_, id) => {
       queryClient.invalidateQueries({ queryKey: ['chat_folders'] });
-      if (activeFolderId) onSelectFolder(null);
+      if (activeFolderId === id) onSelectFolder(null);
       toast.success('Pasta excluída');
     },
   });
 
   return (
     <>
-      <div className="flex flex-col gap-1 p-2">
-        {/* General chat (no folder) */}
-        <button
-          onClick={() => onSelectFolder(null)}
-          className={cn(
-            'flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all',
-            activeFolderId === null
-              ? 'bg-primary text-primary-foreground shadow-md'
-              : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-          )}
-        >
-          <MessageCircle className="w-4 h-4 shrink-0" />
-          <span className="truncate">Chat geral</span>
-        </button>
+      <div className="p-2">
+        <div className="rounded-2xl border border-border/70 bg-background/70 p-2 shadow-soft">
+          <button
+            onClick={() => onSelectFolder(null)}
+            className={cn(
+              'flex w-full items-center gap-2 px-3 py-2 rounded-xl text-sm font-semibold transition-all',
+              activeFolderId === null
+                ? 'bg-primary text-primary-foreground shadow-md'
+                : 'text-foreground hover:bg-muted'
+            )}
+          >
+            <MessageCircle className="w-4 h-4 shrink-0" />
+            <span className="truncate">Chat principal</span>
+          </button>
 
-        {folders.map((folder) => (
-          <div key={folder.id} className="group flex items-center gap-1">
-            <button
-              onClick={() => onSelectFolder(folder.id)}
-              className={cn(
-                'flex-1 flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all truncate',
-                activeFolderId === folder.id
-                  ? 'bg-primary text-primary-foreground shadow-md'
-                  : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-              )}
-            >
-              <Folder className="w-4 h-4 shrink-0" />
-              <span className="truncate">{folder.name}</span>
-            </button>
-            <button
-              onClick={() => {
-                setEditingFolder(folder);
-                setEditName(folder.name);
-                setEditInstructions(folder.instructions || '');
-              }}
-              className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-muted transition-all"
-              title="Configurar"
-            >
-              <Settings2 className="w-3.5 h-3.5 text-muted-foreground" />
-            </button>
-            <button
-              onClick={() => deleteFolder.mutate(folder.id)}
-              className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-destructive/20 transition-all"
-              title="Excluir"
-            >
-              <Trash2 className="w-3.5 h-3.5 text-destructive" />
-            </button>
+          <div className="px-3 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            Pastas salvas
           </div>
-        ))}
 
-        {/* Create new folder */}
-        {isCreating ? (
-          <div className="flex items-center gap-1 mt-1">
-            <Input
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              placeholder="Nome da pasta"
-              className="h-8 text-xs"
-              autoFocus
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && newName.trim()) createFolder.mutate(newName.trim());
-                if (e.key === 'Escape') setIsCreating(false);
-              }}
-            />
-            <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0" onClick={() => newName.trim() && createFolder.mutate(newName.trim())}>
-              <Check className="w-3.5 h-3.5" />
-            </Button>
-            <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0" onClick={() => setIsCreating(false)}>
-              <X className="w-3.5 h-3.5" />
-            </Button>
+          <div className="ml-3 flex flex-col gap-1 border-l border-border/70 pl-3">
+            {folders.map((folder) => (
+              <div key={folder.id} className="group flex items-center gap-1">
+                <button
+                  onClick={() => onSelectFolder(folder.id)}
+                  className={cn(
+                    'flex-1 flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium transition-all truncate',
+                    activeFolderId === folder.id
+                      ? 'bg-primary text-primary-foreground shadow-md'
+                      : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                  )}
+                >
+                  <Folder className="w-4 h-4 shrink-0" />
+                  <span className="truncate">{folder.name}</span>
+                </button>
+                <button
+                  onClick={() => {
+                    setEditingFolder(folder);
+                    setEditName(folder.name);
+                    setEditInstructions(folder.instructions || '');
+                  }}
+                  className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-muted transition-all"
+                  title="Configurar"
+                >
+                  <Settings2 className="w-3.5 h-3.5 text-muted-foreground" />
+                </button>
+                <button
+                  onClick={() => deleteFolder.mutate(folder.id)}
+                  className="opacity-0 group-hover:opacity-100 p-1 rounded hover:bg-destructive/20 transition-all"
+                  title="Excluir"
+                >
+                  <Trash2 className="w-3.5 h-3.5 text-destructive" />
+                </button>
+              </div>
+            ))}
+
+            {isCreating ? (
+              <div className="flex items-center gap-1 mt-1">
+                <Input
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  placeholder="Nome da pasta"
+                  className="h-8 text-xs"
+                  autoFocus
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && newName.trim()) createFolder.mutate(newName.trim());
+                    if (e.key === 'Escape') setIsCreating(false);
+                  }}
+                />
+                <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0" onClick={() => newName.trim() && createFolder.mutate(newName.trim())}>
+                  <Check className="w-3.5 h-3.5" />
+                </Button>
+                <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0" onClick={() => setIsCreating(false)}>
+                  <X className="w-3.5 h-3.5" />
+                </Button>
+              </div>
+            ) : (
+              folders.length < 5 && (
+                <button
+                  onClick={() => setIsCreating(true)}
+                  className="flex items-center gap-2 px-3 py-2 rounded-xl text-xs text-muted-foreground hover:bg-muted hover:text-foreground transition-all"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Nova pasta ({folders.length}/5)
+                </button>
+              )
+            )}
           </div>
-        ) : (
-          folders.length < 5 && (
-            <button
-              onClick={() => setIsCreating(true)}
-              className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs text-muted-foreground hover:bg-muted hover:text-foreground transition-all"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Nova pasta ({folders.length}/5)
-            </button>
-          )
-        )}
+        </div>
       </div>
 
       {/* Edit folder dialog */}

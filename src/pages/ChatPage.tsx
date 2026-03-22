@@ -16,7 +16,7 @@ const ChatPage = () => {
       </div>
 
       {/* Chat area */}
-      <div className="flex-1 flex flex-col min-w-0">
+        <div className="flex-1 flex flex-col min-w-0">
         <div className="border-b border-border px-6 py-4 flex items-center gap-3">
           <div className="w-8 h-8 rounded-full gradient-primary flex items-center justify-center">
             <span className="text-primary-foreground text-sm font-bold">A</span>
@@ -26,7 +26,7 @@ const ChatPage = () => {
             <p className="text-xs text-muted-foreground">Sua assistente pessoal</p>
           </div>
         </div>
-        <ChatInterface folderId={activeFolderId} />
+         <ChatInterface folderId={activeFolderId} onSelectFolder={setActiveFolderId} />
       </div>
     </div>
   );
