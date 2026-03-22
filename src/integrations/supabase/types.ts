@@ -101,6 +101,39 @@ export type Database = {
         }
         Relationships: []
       }
+      alert_preferences: {
+        Row: {
+          card_alerts: boolean | null
+          created_at: string
+          expense_alerts: boolean | null
+          group_messages: boolean | null
+          id: string
+          updated_at: string
+          user_id: string
+          weekly_summary: boolean | null
+        }
+        Insert: {
+          card_alerts?: boolean | null
+          created_at?: string
+          expense_alerts?: boolean | null
+          group_messages?: boolean | null
+          id?: string
+          updated_at?: string
+          user_id: string
+          weekly_summary?: boolean | null
+        }
+        Update: {
+          card_alerts?: boolean | null
+          created_at?: string
+          expense_alerts?: boolean | null
+          group_messages?: boolean | null
+          id?: string
+          updated_at?: string
+          user_id?: string
+          weekly_summary?: boolean | null
+        }
+        Relationships: []
+      }
       chat_folders: {
         Row: {
           created_at: string | null
@@ -124,6 +157,48 @@ export type Database = {
           instructions?: string | null
           name?: string
           updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      credit_cards: {
+        Row: {
+          bank: string | null
+          closing_day: number | null
+          created_at: string
+          credit_limit: number | null
+          due_day: number | null
+          high_spend_alert: number | null
+          id: string
+          limit_proximity_alert: number | null
+          name: string
+          reward_type: string | null
+          user_id: string
+        }
+        Insert: {
+          bank?: string | null
+          closing_day?: number | null
+          created_at?: string
+          credit_limit?: number | null
+          due_day?: number | null
+          high_spend_alert?: number | null
+          id?: string
+          limit_proximity_alert?: number | null
+          name: string
+          reward_type?: string | null
+          user_id: string
+        }
+        Update: {
+          bank?: string | null
+          closing_day?: number | null
+          created_at?: string
+          credit_limit?: number | null
+          due_day?: number | null
+          high_spend_alert?: number | null
+          id?: string
+          limit_proximity_alert?: number | null
+          name?: string
+          reward_type?: string | null
           user_id?: string
         }
         Relationships: []
@@ -220,6 +295,36 @@ export type Database = {
         }
         Relationships: []
       }
+      income_sources: {
+        Row: {
+          amount: number
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+          type?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          description?: string | null
+          id?: string
+          name?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       messages: {
         Row: {
           action: Json | null
@@ -264,27 +369,39 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null
+          birth_date: string | null
           created_at: string
           id: string
+          last_name: string | null
+          marital_status: string | null
           name: string
+          phone: string | null
           updated_at: string
           user_id: string
           user_type: Database["public"]["Enums"]["user_type"]
         }
         Insert: {
           avatar_url?: string | null
+          birth_date?: string | null
           created_at?: string
           id?: string
+          last_name?: string | null
+          marital_status?: string | null
           name?: string
+          phone?: string | null
           updated_at?: string
           user_id: string
           user_type?: Database["public"]["Enums"]["user_type"]
         }
         Update: {
           avatar_url?: string | null
+          birth_date?: string | null
           created_at?: string
           id?: string
+          last_name?: string | null
+          marital_status?: string | null
           name?: string
+          phone?: string | null
           updated_at?: string
           user_id?: string
           user_type?: Database["public"]["Enums"]["user_type"]
