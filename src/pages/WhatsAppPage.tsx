@@ -1,5 +1,7 @@
 import { useState, useRef } from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import { useIsAdmin } from '@/hooks/useIsAdmin';
+import { Navigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -43,12 +45,17 @@ const modeConfig: Record<AnalysisMode, { label: string; icon: typeof FileText; d
 
 const WhatsAppPage = () => {
   const { user } = useAuth();
+  const isAdmin = useIsAdmin();
   const [conversation, setConversation] = useState('');
   const [result, setResult] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [activeMode, setActiveMode] = useState<AnalysisMode | null>(null);
   const [history, setHistory] = useState<Array<{ mode: AnalysisMode; input: string; output: string; timestamp: Date }>>([]);
   const resultRef = useRef<HTMLDivElement>(null);
+
+  if (!isAdmin) {
+    return <Navigate to="/app" replace />;
+  }
 
   const analyzeConversation = async (mode: AnalysisMode) => {
     if (!conversation.trim()) {
