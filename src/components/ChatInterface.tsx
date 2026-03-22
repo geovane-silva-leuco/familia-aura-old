@@ -274,7 +274,7 @@ const ChatInterface = ({ compact = false, folderId = null }: ChatInterfaceProps)
   const sendMessage = useMutation({
     mutationFn: async (content: string) => {
       if (!user) return;
-      await supabase.from('messages').insert({ user_id: user.id, content, role: 'user' });
+      await supabase.from('messages').insert({ user_id: user.id, content, role: 'user', folder_id: folderId });
 
       setIsStreaming(true);
       setStreamingContent('');
