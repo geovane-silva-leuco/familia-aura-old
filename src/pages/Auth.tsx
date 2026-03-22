@@ -189,7 +189,7 @@ const Auth = () => {
             <p className="text-muted-foreground mt-2">
               {isLogin
                 ? 'Que bom te ver de novo! A Aura está esperando.'
-                : 'Vamos começar? A Aura está pronta para te ajudar.'}
+                 : 'Vamos começar? Depois do cadastro você escolhe se quer personalizar agora ou entrar direto.'}
             </p>
           </div>
 

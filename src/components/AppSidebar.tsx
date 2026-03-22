@@ -6,7 +6,7 @@ import { useLocation, Link } from 'react-router-dom';
 
 const navItems = [
   { icon: MessageCircle, label: 'Chat com Aura', path: '/app' },
-  { icon: LayoutDashboard, label: 'Dashboard', path: '/app/dashboard' },
+  { icon: LayoutDashboard, label: 'Home', path: '/app/dashboard' },
   { icon: Calendar, label: 'Agenda', path: '/app/calendar' },
   { icon: Wallet, label: 'Financeiro', path: '/app/finance' },
   { icon: Users, label: 'Grupos', path: '/app/groups' },

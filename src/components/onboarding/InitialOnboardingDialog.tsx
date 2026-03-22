@@ -97,7 +97,7 @@ const InitialOnboardingDialog = () => {
         const { error: accountsError } = await supabase.from('accounts').insert(
           starterAccounts.map((name, index) => ({
             name,
-            type: index === 0 ? 'wallet' : 'bank',
+            type: (index === 0 ? 'wallet' : 'bank') as 'wallet' | 'bank',
             user_id: user.id,
           })),
         );
