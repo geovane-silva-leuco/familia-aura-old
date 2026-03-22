@@ -250,15 +250,21 @@ const ChatInterface = ({ compact = false, folderId = null }: ChatInterfaceProps)
   const queryClient = useQueryClient();
 
   const { data: messages = [] } = useQuery({
-    queryKey: ['messages', user?.id],
+    queryKey: ['messages', user?.id, folderId],
     queryFn: async () => {
       if (!user) return [];
-      const { data, error } = await supabase
+      let query = supabase
         .from('messages')
         .select('*')
         .eq('user_id', user.id)
         .order('created_at', { ascending: true })
         .limit(100);
+      if (folderId) {
+        query = query.eq('folder_id', folderId);
+      } else {
+        query = query.is('folder_id', null);
+      }
+      const { data, error } = await query;
       if (error) throw error;
       return data as Message[];
     },
