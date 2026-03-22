@@ -368,11 +368,12 @@ const WhatsAppPage = () => {
                 </CardHeader>
                 <CardContent className="space-y-3">
                   {[
-                    { step: '1', text: 'Baixe a pasta aura-whatsapp-extension do projeto' },
-                    { step: '2', text: 'Acesse chrome://extensions/ no Chrome' },
-                    { step: '3', text: 'Ative o "Modo Desenvolvedor" no canto superior' },
-                    { step: '4', text: 'Clique em "Carregar sem compactação" e selecione a pasta' },
-                    { step: '5', text: 'Abra o WhatsApp Web — o botão ✨ aparecerá automaticamente' },
+                    { step: '1', text: 'Clique no botão abaixo para baixar a extensão' },
+                    { step: '2', text: 'Descompacte o arquivo ZIP baixado' },
+                    { step: '3', text: 'Acesse chrome://extensions/ no Chrome' },
+                    { step: '4', text: 'Ative o "Modo Desenvolvedor" no canto superior' },
+                    { step: '5', text: 'Clique em "Carregar sem compactação" e selecione a pasta' },
+                    { step: '6', text: 'Abra o WhatsApp Web — o botão ✨ aparecerá' },
                   ].map(s => (
                     <div key={s.step} className="flex items-start gap-3">
                       <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary text-xs font-bold flex items-center justify-center shrink-0">
@@ -381,6 +382,15 @@ const WhatsAppPage = () => {
                       <p className="text-sm text-foreground pt-0.5">{s.text}</p>
                     </div>
                   ))}
+                  <Button
+                    className="w-full mt-3 gap-2"
+                    onClick={() => {
+                      window.open(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/download-extension`, '_blank');
+                      toast.success('Download iniciado!');
+                    }}
+                  >
+                    <Download className="w-4 h-4" /> Baixar Extensão (.zip)
+                  </Button>
                 </CardContent>
               </Card>
 
