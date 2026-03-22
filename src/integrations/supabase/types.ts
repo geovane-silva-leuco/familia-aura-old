@@ -101,6 +101,33 @@ export type Database = {
         }
         Relationships: []
       }
+      chat_folders: {
+        Row: {
+          created_at: string | null
+          id: string
+          instructions: string | null
+          name: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          instructions?: string | null
+          name: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          instructions?: string | null
+          name?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       events: {
         Row: {
           created_at: string
@@ -198,6 +225,7 @@ export type Database = {
           action: Json | null
           content: string
           created_at: string
+          folder_id: string | null
           id: string
           intent: Database["public"]["Enums"]["intent_type"] | null
           role: string
@@ -207,6 +235,7 @@ export type Database = {
           action?: Json | null
           content: string
           created_at?: string
+          folder_id?: string | null
           id?: string
           intent?: Database["public"]["Enums"]["intent_type"] | null
           role?: string
@@ -216,12 +245,21 @@ export type Database = {
           action?: Json | null
           content?: string
           created_at?: string
+          folder_id?: string | null
           id?: string
           intent?: Database["public"]["Enums"]["intent_type"] | null
           role?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "messages_folder_id_fkey"
+            columns: ["folder_id"]
+            isOneToOne: false
+            referencedRelation: "chat_folders"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
