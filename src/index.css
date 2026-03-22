@@ -47,10 +47,18 @@
 
     --chat-user: 168 50% 94%;
     --chat-ai: 0 0% 100%;
+    --finance-positive: 145 63% 42%;
+    --finance-negative: 0 76% 58%;
+    --finance-neutral: 221 83% 59%;
+    --finance-analytic-start: 221 83% 59%;
+    --finance-analytic-end: 266 82% 64%;
+    --finance-analytic-surface: 233 100% 98%;
     --gradient-primary: linear-gradient(135deg, hsl(168, 60%, 38%), hsl(168, 70%, 30%));
     --gradient-accent: linear-gradient(135deg, hsl(12, 80%, 62%), hsl(12, 90%, 52%));
+    --gradient-analytic: linear-gradient(135deg, hsl(var(--finance-analytic-start)), hsl(var(--finance-analytic-end)));
     --shadow-soft: 0 2px 12px -2px hsl(220 25% 12% / 0.08);
     --shadow-card: 0 4px 24px -4px hsl(220 25% 12% / 0.1);
+    --shadow-analytic: 0 18px 48px -20px hsl(var(--finance-analytic-start) / 0.45);
   }
 
   .dark {
@@ -93,6 +101,12 @@
 
     --chat-user: 168 40% 15%;
     --chat-ai: 220 25% 12%;
+    --finance-positive: 145 62% 54%;
+    --finance-negative: 0 78% 67%;
+    --finance-neutral: 217 92% 69%;
+    --finance-analytic-start: 217 92% 69%;
+    --finance-analytic-end: 268 86% 71%;
+    --finance-analytic-surface: 228 31% 14%;
   }
 }
 
@@ -119,5 +133,11 @@
   }
   .shadow-card {
     box-shadow: var(--shadow-card);
+  }
+  .gradient-analytic {
+    background: var(--gradient-analytic);
+  }
+  .shadow-analytic {
+    box-shadow: var(--shadow-analytic);
   }
 }

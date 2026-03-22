@@ -19,6 +19,14 @@ import ActivityLogPage from "./pages/ActivityLogPage";
 
 const queryClient = new QueryClient();
 
+const RootRedirect = () => {
+  if (typeof window !== 'undefined' && /(access_token|refresh_token|error)=/.test(window.location.hash)) {
+    return <Navigate to={{ hash: window.location.hash, pathname: "/auth" }} replace />;
+  }
+
+  return <Navigate to="/app" replace />;
+};
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <AuthProvider>
@@ -27,7 +35,7 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <Routes>
-            <Route path="/" element={<Navigate to="/app" replace />} />
+            <Route path="/" element={<RootRedirect />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/app" element={<AppLayout />}>

@@ -18,16 +18,64 @@ const Auth = () => {
   const [name, setName] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [oauthProcessing, setOauthProcessing] = useState(false);
 
   // Process OAuth callback on mount
   useEffect(() => {
-    const hash = window.location.hash;
-    if (hash && (hash.includes('access_token') || hash.includes('error'))) {
+    let active = true;
+
+    const processOAuthCallback = async () => {
+      const hash = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : '';
+      if (!hash) return;
+
+      const params = new URLSearchParams(hash);
+      const accessToken = params.get('access_token');
+      const refreshToken = params.get('refresh_token');
+      const error = params.get('error');
+      const errorDescription = params.get('error_description');
+
       console.log('[Auth] Processing OAuth hash callback');
-    }
+
+      if (error) {
+        toast.error(errorDescription || 'Erro ao conectar com Google');
+        window.history.replaceState({}, document.title, window.location.pathname);
+        return;
+      }
+
+      if (!accessToken || !refreshToken) return;
+
+      if (active) {
+        setOauthProcessing(true);
+        setGoogleLoading(true);
+      }
+
+      const { error: sessionError } = await supabase.auth.setSession({
+        access_token: accessToken,
+        refresh_token: refreshToken,
+      });
+
+      window.history.replaceState({}, document.title, window.location.pathname);
+
+      if (sessionError) {
+        toast.error(sessionError.message || 'Não foi possível concluir o login com Google');
+      } else {
+        toast.success('Login com Google concluído!');
+      }
+
+      if (active) {
+        setOauthProcessing(false);
+        setGoogleLoading(false);
+      }
+    };
+
+    processOAuthCallback();
+
+    return () => {
+      active = false;
+    };
   }, []);
 
-  if (loading) {
+  if (loading || oauthProcessing) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="animate-pulse text-primary">
@@ -68,7 +116,7 @@ const Auth = () => {
     setGoogleLoading(true);
     try {
       const result = await lovable.auth.signInWithOAuth('google', {
-        redirect_uri: window.location.origin,
+        redirect_uri: `${window.location.origin}/auth`,
         extraParams: {
           prompt: 'select_account',
           hl: navigator.language || 'pt-BR',
