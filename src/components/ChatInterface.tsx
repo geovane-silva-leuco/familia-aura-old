@@ -234,9 +234,10 @@ const processAction = async (action: ActionData, userId: string) => {
 
 interface ChatInterfaceProps {
   compact?: boolean;
+  folderId?: string | null;
 }
 
-const ChatInterface = ({ compact = false }: ChatInterfaceProps) => {
+const ChatInterface = ({ compact = false, folderId = null }: ChatInterfaceProps) => {
   const { user } = useAuth();
   const [input, setInput] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
