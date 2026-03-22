@@ -234,9 +234,10 @@ const processAction = async (action: ActionData, userId: string) => {
 
 interface ChatInterfaceProps {
   compact?: boolean;
+  folderId?: string | null;
 }
 
-const ChatInterface = ({ compact = false }: ChatInterfaceProps) => {
+const ChatInterface = ({ compact = false, folderId = null }: ChatInterfaceProps) => {
   const { user } = useAuth();
   const [input, setInput] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
@@ -249,15 +250,21 @@ const ChatInterface = ({ compact = false }: ChatInterfaceProps) => {
   const queryClient = useQueryClient();
 
   const { data: messages = [] } = useQuery({
-    queryKey: ['messages', user?.id],
+    queryKey: ['messages', user?.id, folderId],
     queryFn: async () => {
       if (!user) return [];
-      const { data, error } = await supabase
+      let query = supabase
         .from('messages')
         .select('*')
         .eq('user_id', user.id)
         .order('created_at', { ascending: true })
         .limit(100);
+      if (folderId) {
+        query = query.eq('folder_id', folderId);
+      } else {
+        query = query.is('folder_id', null);
+      }
+      const { data, error } = await query;
       if (error) throw error;
       return data as Message[];
     },
@@ -267,7 +274,7 @@ const ChatInterface = ({ compact = false }: ChatInterfaceProps) => {
   const sendMessage = useMutation({
     mutationFn: async (content: string) => {
       if (!user) return;
-      await supabase.from('messages').insert({ user_id: user.id, content, role: 'user' });
+      await supabase.from('messages').insert({ user_id: user.id, content, role: 'user', folder_id: folderId } as any);
 
       setIsStreaming(true);
       setStreamingContent('');
@@ -279,13 +286,20 @@ const ChatInterface = ({ compact = false }: ChatInterfaceProps) => {
 
       const { data: userAccounts } = await supabase.from('accounts').select('id, name, type, balance').eq('user_id', user.id);
 
+      // Get folder instructions if in a folder
+      let folderInstructions = '';
+      if (folderId) {
+        const { data: folder } = await supabase.from('chat_folders').select('instructions').eq('id', folderId).single();
+        if (folder?.instructions) folderInstructions = folder.instructions;
+      }
+
       const resp = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
         },
-        body: JSON.stringify({ messages: allMessages, accounts: userAccounts || [] }),
+        body: JSON.stringify({ messages: allMessages, accounts: userAccounts || [], folderInstructions }),
       });
 
       if (!resp.ok) {
@@ -339,7 +353,8 @@ const ChatInterface = ({ compact = false }: ChatInterfaceProps) => {
         user_id: user.id, content: displayText, role: 'assistant',
         intent: intent as "agenda" | "financeiro" | "tarefas" | "geral",
         action: action as any,
-      }]);
+        folder_id: folderId,
+      } as any]);
 
       if (action) {
         await processAction(action, user.id);
@@ -444,8 +459,8 @@ const ChatInterface = ({ compact = false }: ChatInterfaceProps) => {
     const cleanText = stripMarkdownForSpeech(text);
     const utterance = new SpeechSynthesisUtterance(cleanText);
     utterance.lang = 'pt-BR';
-    utterance.rate = 1.4;
-    utterance.pitch = 1.25;
+    utterance.rate = 1.25;
+    utterance.pitch = 1.15;
     utterance.volume = 1;
 
     // Find best female Portuguese voice
