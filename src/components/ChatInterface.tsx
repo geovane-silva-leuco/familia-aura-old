@@ -346,6 +346,7 @@ const ChatInterface = ({ compact = false, folderId = null }: ChatInterfaceProps)
         user_id: user.id, content: displayText, role: 'assistant',
         intent: intent as "agenda" | "financeiro" | "tarefas" | "geral",
         action: action as any,
+        folder_id: folderId,
       }]);
 
       if (action) {
