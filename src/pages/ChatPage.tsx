@@ -26,7 +26,7 @@ const ChatPage = () => {
             <p className="text-xs text-muted-foreground">Sua assistente pessoal</p>
           </div>
         </div>
-         <ChatInterface folderId={activeFolderId} onSelectFolder={setActiveFolderId} />
+         <ChatInterface folderId={activeFolderId} />
       </div>
     </div>
   );
