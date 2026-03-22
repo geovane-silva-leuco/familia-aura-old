@@ -64,6 +64,14 @@ export default {
           user: "hsl(var(--chat-user))",
           ai: "hsl(var(--chat-ai))",
         },
+        finance: {
+          positive: "hsl(var(--finance-positive))",
+          negative: "hsl(var(--finance-negative))",
+          neutral: "hsl(var(--finance-neutral))",
+          analyticStart: "hsl(var(--finance-analytic-start))",
+          analyticEnd: "hsl(var(--finance-analytic-end))",
+          analyticSurface: "hsl(var(--finance-analytic-surface))",
+        },
       },
       borderRadius: {
         lg: "var(--radius)",
@@ -91,6 +99,9 @@ export default {
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
+      },
+      boxShadow: {
+        analytic: "var(--shadow-analytic)",
       },
     },
   },
