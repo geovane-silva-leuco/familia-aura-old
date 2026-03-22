@@ -45,6 +45,11 @@ const modeConfig: Record<AnalysisMode, { label: string; icon: typeof FileText; d
 
 const WhatsAppPage = () => {
   const { user } = useAuth();
+  const isAdmin = useIsAdmin();
+
+  if (!isAdmin) {
+    return <Navigate to="/app" replace />;
+  }
   const [conversation, setConversation] = useState('');
   const [result, setResult] = useState('');
   const [isLoading, setIsLoading] = useState(false);
