@@ -286,13 +286,20 @@ const ChatInterface = ({ compact = false, folderId = null }: ChatInterfaceProps)
 
       const { data: userAccounts } = await supabase.from('accounts').select('id, name, type, balance').eq('user_id', user.id);
 
+      // Get folder instructions if in a folder
+      let folderInstructions = '';
+      if (folderId) {
+        const { data: folder } = await supabase.from('chat_folders').select('instructions').eq('id', folderId).single();
+        if (folder?.instructions) folderInstructions = folder.instructions;
+      }
+
       const resp = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
         },
-        body: JSON.stringify({ messages: allMessages, accounts: userAccounts || [] }),
+        body: JSON.stringify({ messages: allMessages, accounts: userAccounts || [], folderInstructions }),
       });
 
       if (!resp.ok) {
