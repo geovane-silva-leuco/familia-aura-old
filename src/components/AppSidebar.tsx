@@ -9,7 +9,6 @@ const navItems = [
   { icon: LayoutDashboard, label: 'Home', path: '/app/dashboard' },
   { icon: Calendar, label: 'Agenda', path: '/app/calendar' },
   { icon: Wallet, label: 'Financeiro', path: '/app/finance' },
-  { icon: MessageSquare, label: 'WhatsApp', path: '/app/whatsapp' },
   { icon: Users, label: 'Grupos', path: '/app/groups' },
   { icon: ClipboardList, label: 'Log de Atividades', path: '/app/logs' },
   { icon: Settings, label: 'Configurações', path: '/app/settings' },
