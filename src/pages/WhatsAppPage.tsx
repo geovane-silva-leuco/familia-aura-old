@@ -46,16 +46,16 @@ const modeConfig: Record<AnalysisMode, { label: string; icon: typeof FileText; d
 const WhatsAppPage = () => {
   const { user } = useAuth();
   const isAdmin = useIsAdmin();
-
-  if (!isAdmin) {
-    return <Navigate to="/app" replace />;
-  }
   const [conversation, setConversation] = useState('');
   const [result, setResult] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [activeMode, setActiveMode] = useState<AnalysisMode | null>(null);
   const [history, setHistory] = useState<Array<{ mode: AnalysisMode; input: string; output: string; timestamp: Date }>>([]);
   const resultRef = useRef<HTMLDivElement>(null);
+
+  if (!isAdmin) {
+    return <Navigate to="/app" replace />;
+  }
 
   const analyzeConversation = async (mode: AnalysisMode) => {
     if (!conversation.trim()) {
