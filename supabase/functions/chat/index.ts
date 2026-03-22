@@ -59,7 +59,7 @@ IMPORTANTE:
 - Se o usuário pedir para MOVER ou CORRIGIR uma transação para outra conta, use update_transaction
 - NUNCA duplique um lançamento ao corrigir — use update_transaction para mover
 - Se o saldo ficará negativo após a operação, AVISE o usuário antes no texto
-- Se não especificar conta, omita account_name (será usado a primeira conta)`;
+- Se não especificar conta, omita account_name (será usado a primeira conta)${folderInstructions ? `\n\nINSTRUÇÕES ADICIONAIS DA PASTA:\n${folderInstructions}` : ''}`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
