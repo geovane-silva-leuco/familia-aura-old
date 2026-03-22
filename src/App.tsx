@@ -48,6 +48,7 @@ const App = () => (
               <Route path="settings" element={<SettingsPage />} />
               <Route path="admin" element={<AdminPage />} />
               <Route path="logs" element={<ActivityLogPage />} />
+              <Route path="whatsapp" element={<WhatsAppPage />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>
