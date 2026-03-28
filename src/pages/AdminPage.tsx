@@ -4,7 +4,10 @@ import { supabase } from '@/integrations/supabase/client';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Shield, Users, Search, Clock, AlertTriangle } from 'lucide-react';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Shield, Users, Search, Clock, AlertTriangle, Pencil, Save } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
@@ -12,11 +15,22 @@ import { motion } from 'framer-motion';
 import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
 
+interface EditingProfile {
+  id: string;
+  user_id: string;
+  name: string;
+  last_name: string;
+  phone: string;
+  user_type: string;
+  marital_status: string;
+}
+
 const AdminPage = () => {
   const { user } = useAuth();
   const isAdmin = useIsAdmin();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
+  const [editing, setEditing] = useState<EditingProfile | null>(null);
 
   const { data: profiles = [], isLoading } = useQuery({
     queryKey: ['admin-profiles'],
@@ -47,10 +61,35 @@ const AdminPage = () => {
     queryClient.invalidateQueries({ queryKey: ['admin-logs'] });
   };
 
+  const updateProfile = useMutation({
+    mutationFn: async (profile: EditingProfile) => {
+      const { error } = await supabase.from('profiles').update({
+        name: profile.name,
+        last_name: profile.last_name,
+        phone: profile.phone,
+        user_type: profile.user_type as any,
+        marital_status: profile.marital_status,
+      }).eq('id', profile.id);
+      if (error) throw error;
+      await logAction('update_profile', profile.user_id, {
+        updated_name: profile.name,
+        updated_type: profile.user_type,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-profiles'] });
+      setEditing(null);
+      toast.success('Perfil atualizado com sucesso.');
+    },
+    onError: () => toast.error('Erro ao atualizar perfil.'),
+  });
+
   if (!isAdmin) return <Navigate to="/app" replace />;
 
   const filtered = profiles.filter((p: any) =>
     p.name?.toLowerCase().includes(search.toLowerCase()) ||
+    p.last_name?.toLowerCase().includes(search.toLowerCase()) ||
+    p.phone?.includes(search) ||
     p.user_id?.includes(search)
   );
 
@@ -96,7 +135,7 @@ const AdminPage = () => {
           </h2>
           <div className="relative w-64">
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar por nome..." className="pl-10 h-9" />
+            <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar por nome ou telefone..." className="pl-10 h-9" />
           </div>
         </div>
 
@@ -111,28 +150,86 @@ const AdminPage = () => {
                     {profile.name?.[0]?.toUpperCase() || '?'}
                   </div>
                   <div>
-                    <p className="text-sm font-medium text-foreground">{profile.name || 'Sem nome'}</p>
+                    <p className="text-sm font-medium text-foreground">{profile.name || 'Sem nome'} {profile.last_name || ''}</p>
                     <p className="text-xs text-muted-foreground">
-                      {profile.user_type} • Desde {format(new Date(profile.created_at), 'dd/MM/yyyy')}
+                      {profile.user_type} • {profile.phone || 'Sem telefone'} • Desde {format(new Date(profile.created_at), 'dd/MM/yyyy')}
                     </p>
                   </div>
                 </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-xs"
-                  onClick={async () => {
-                    await logAction('view_profile', profile.user_id, { viewed_name: profile.name });
-                    toast.info(`Perfil de ${profile.name} visualizado. Ação registrada.`);
-                  }}
-                >
-                  Ver detalhes
-                </Button>
+                <div className="flex gap-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-xs gap-1"
+                    onClick={() => setEditing({
+                      id: profile.id,
+                      user_id: profile.user_id,
+                      name: profile.name || '',
+                      last_name: profile.last_name || '',
+                      phone: profile.phone || '',
+                      user_type: profile.user_type || 'individual',
+                      marital_status: profile.marital_status || '',
+                    })}
+                  >
+                    <Pencil className="w-3.5 h-3.5" /> Editar
+                  </Button>
+                </div>
               </motion.div>
             ))}
           </div>
         )}
       </Card>
+
+      {/* Edit Dialog */}
+      <Dialog open={!!editing} onOpenChange={(open) => !open && setEditing(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Editar perfil de {editing?.name}</DialogTitle>
+          </DialogHeader>
+          {editing && (
+            <div className="space-y-4 mt-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label>Nome</Label>
+                  <Input value={editing.name} onChange={e => setEditing({ ...editing, name: e.target.value })} />
+                </div>
+                <div className="space-y-1">
+                  <Label>Sobrenome</Label>
+                  <Input value={editing.last_name} onChange={e => setEditing({ ...editing, last_name: e.target.value })} />
+                </div>
+              </div>
+              <div className="space-y-1">
+                <Label>Telefone</Label>
+                <Input value={editing.phone} onChange={e => setEditing({ ...editing, phone: e.target.value })} />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label>Tipo de usuário</Label>
+                  <Select value={editing.user_type} onValueChange={v => setEditing({ ...editing, user_type: v })}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="individual">Individual</SelectItem>
+                      <SelectItem value="family">Família</SelectItem>
+                      <SelectItem value="business">Empresa</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1">
+                  <Label>Estado civil</Label>
+                  <Input value={editing.marital_status} onChange={e => setEditing({ ...editing, marital_status: e.target.value })} />
+                </div>
+              </div>
+              <Button
+                className="w-full gradient-primary text-primary-foreground gap-2"
+                onClick={() => updateProfile.mutate(editing)}
+                disabled={updateProfile.isPending}
+              >
+                <Save className="w-4 h-4" /> Salvar alterações
+              </Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* Audit log */}
       <Card className="p-5 shadow-soft border-border">
