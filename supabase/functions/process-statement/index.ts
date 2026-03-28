@@ -68,11 +68,17 @@ function normalizeTransactions(rows: Array<Record<string, string>>): Array<{
 
       if (!dateKey || !amountKey) return null;
 
-      const rawAmount = row[amountKey]
-        .replace(/[R$\s]/g, "")
-        .replace(/\./g, "")
-        .replace(",", ".");
-      const amount = parseFloat(rawAmount);
+      let rawAmount = row[amountKey].replace(/[R$\s]/g, "").trim();
+      let amount: number;
+      
+      if (rawAmount.includes(",")) {
+        // Brazilian format: "1.500,00" or "37,00" → dots are thousands, comma is decimal
+        rawAmount = rawAmount.replace(/\./g, "").replace(",", ".");
+        amount = parseFloat(rawAmount);
+      } else {
+        // Already international format: "1500.00" or "37.00" → dot is decimal
+        amount = parseFloat(rawAmount);
+      }
       if (isNaN(amount)) return null;
 
       // Parse date (try dd/mm/yyyy, yyyy-mm-dd)
