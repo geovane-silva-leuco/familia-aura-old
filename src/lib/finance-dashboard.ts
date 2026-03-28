@@ -469,7 +469,7 @@ export const buildFinanceDashboardData = (
     ],
     latestTransactions: [...filteredTransactions]
       .sort((first, second) => new Date(second.created_at).getTime() - new Date(first.created_at).getTime())
-      .slice(0, 8),
+      .slice(0, 50),
     lineSeries,
     marginSeries,
     ranking,
@@ -480,5 +480,27 @@ export const buildFinanceDashboardData = (
       revenue,
     },
     worstPeriod,
+    // Executive charts
+    waterfallData: buildWaterfall(revenue, expenses, ranking),
+    heatmapData: buildHeatmap(filteredTransactions),
+    paretoData: buildPareto(ranking),
+    runningTotalData: buildRunningTotal(lineSeries),
+    advancedKpis: (() => {
+      const daysInPeriod = Math.max(differenceInCalendarDays(end, start) + 1, 1);
+      const monthlyExpense = (expenses / daysInPeriod) * 30;
+      const monthlyRevenue = (revenue / daysInPeriod) * 30;
+      const essentialExpense = filteredTransactions
+        .filter(t => t.type === 'expense' && ESSENTIAL_CATEGORIES.has(t.category || ''))
+        .reduce((s, t) => s + toNumber(t.amount), 0);
+
+      return {
+        burnRate: monthlyExpense,
+        savingsRate: monthlyRevenue > 0 ? ((monthlyRevenue - monthlyExpense) / monthlyRevenue) * 100 : 0,
+        runway: monthlyExpense > 0 ? balance / monthlyExpense : 999,
+        essentialRatio: expenses > 0 ? (essentialExpense / expenses) * 100 : 0,
+        momRevenue: calculateChange(revenue, previousRevenue),
+        momExpense: calculateChange(expenses, previousExpenses),
+      };
+    })(),
   };
 };
