@@ -714,9 +714,21 @@ const FinancePage = () => {
                             {tx.category && (
                               <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground">{tx.category}</span>
                             )}
+                            {(tx as any).is_private && (
+                              <span className="text-xs px-1.5 py-0.5 rounded bg-accent/10 text-accent" title="Privado">
+                                <Lock className="h-3 w-3 inline" />
+                              </span>
+                            )}
                             <span className={`font-bold whitespace-nowrap ${tx.type === 'income' ? 'text-finance-positive' : 'text-finance-negative'}`}>
                               {tx.type === 'income' ? '+' : '-'}{formatCurrency(Number(tx.amount))}
                             </span>
+                            <button
+                              onClick={() => togglePrivate.mutate({ id: tx.id, isPrivate: !(tx as any).is_private })}
+                              className={`p-1 rounded-lg hover:bg-muted transition-colors ${(tx as any).is_private ? 'text-accent' : 'text-muted-foreground hover:text-accent'}`}
+                              title={(tx as any).is_private ? 'Tornar visível para família' : 'Marcar como privado'}
+                            >
+                              {(tx as any).is_private ? <Lock className="h-3.5 w-3.5" /> : <LockOpen className="h-3.5 w-3.5" />}
+                            </button>
                             <button onClick={() => openEditTxDialog(tx)} className="text-muted-foreground hover:text-primary p-1 rounded-lg hover:bg-muted transition-colors">
                               <Edit2 className="h-3.5 w-3.5" />
                             </button>
