@@ -9,6 +9,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { FamilyDashboard } from '@/components/finance/FamilyDashboard';
 
 const DashboardPage = () => {
   const { user } = useAuth();
