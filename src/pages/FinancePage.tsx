@@ -152,6 +152,7 @@ const FinancePage = () => {
     setEditDialogOpen(true);
   };
 
+  const updateCategory = useMutation({
     mutationFn: async ({ id, category }: { id: string; category: string }) => {
       const { error } = await supabase.from('transactions').update({ category } as any).eq('id', id);
       if (error) throw error;
