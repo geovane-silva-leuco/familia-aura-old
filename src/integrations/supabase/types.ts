@@ -612,6 +612,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      recalculate_account_balance: {
+        Args: { _account_id: string }
+        Returns: number
+      }
     }
     Enums: {
       account_type: "wallet" | "bank" | "savings"

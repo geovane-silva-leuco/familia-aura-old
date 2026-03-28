@@ -294,6 +294,9 @@ OTHER RULES:
       }
     }
 
+    // Recalculate account balance from all transactions
+    await supabase.rpc("recalculate_account_balance", { _account_id: account!.id });
+
     // Log activity
     await supabase.from("activity_logs").insert({
       user_id: user.id,
