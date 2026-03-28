@@ -19,6 +19,7 @@ export type Database = {
           balance: number
           created_at: string
           id: string
+          linked_card_id: string | null
           name: string
           type: Database["public"]["Enums"]["account_type"]
           user_id: string
@@ -27,6 +28,7 @@ export type Database = {
           balance?: number
           created_at?: string
           id?: string
+          linked_card_id?: string | null
           name: string
           type?: Database["public"]["Enums"]["account_type"]
           user_id: string
@@ -35,11 +37,20 @@ export type Database = {
           balance?: number
           created_at?: string
           id?: string
+          linked_card_id?: string | null
           name?: string
           type?: Database["public"]["Enums"]["account_type"]
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "accounts_linked_card_id_fkey"
+            columns: ["linked_card_id"]
+            isOneToOne: false
+            referencedRelation: "credit_cards"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       activity_logs: {
         Row: {

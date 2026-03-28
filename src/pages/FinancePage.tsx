@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { format } from 'date-fns';
-import { Building2, MessageCircle, PiggyBank, Plus, Sparkles, Wallet, X, Tag, Upload } from 'lucide-react';
+import { Building2, CreditCard, Edit2, MessageCircle, PiggyBank, Plus, Sparkles, Wallet, X, Tag, Upload } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
 import { toast } from 'sonner';
@@ -60,12 +60,29 @@ const FinancePage = () => {
   const [accountType, setAccountType] = useState('wallet');
   const [activeTab, setActiveTab] = useState('dashboard');
 
+  // Edit account state
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [editingAccount, setEditingAccount] = useState<AccountRecord | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editType, setEditType] = useState('wallet');
+  const [editLinkedCard, setEditLinkedCard] = useState<string>('none');
+
   const { data: accounts = [] } = useQuery({
     queryKey: ['accounts', user?.id],
     queryFn: async () => {
       const { data, error } = await supabase.from('accounts').select('*').eq('user_id', user!.id).order('created_at');
       if (error) throw error;
       return (data || []) as AccountRecord[];
+    },
+    enabled: !!user,
+  });
+
+  const { data: creditCards = [] } = useQuery({
+    queryKey: ['credit_cards', user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('credit_cards').select('*').eq('user_id', user!.id).order('name');
+      if (error) throw error;
+      return data || [];
     },
     enabled: !!user,
   });
@@ -105,6 +122,35 @@ const FinancePage = () => {
       toast.success('Conta criada com sucesso.');
     },
   });
+
+  const updateAccount = useMutation({
+    mutationFn: async () => {
+      if (!editingAccount || !user) return;
+      const updates: any = {
+        name: editName.trim(),
+        type: editType as 'wallet' | 'bank' | 'savings',
+        linked_card_id: editLinkedCard === 'none' ? null : editLinkedCard,
+      };
+      const { error } = await supabase.from('accounts').update(updates).eq('id', editingAccount.id);
+      if (error) throw error;
+      await logActivity(user.id, 'update', 'account', editingAccount.id, updates);
+    },
+    onError: () => toast.error('Erro ao atualizar a conta.'),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['accounts'] });
+      setEditDialogOpen(false);
+      setEditingAccount(null);
+      toast.success('Conta atualizada!');
+    },
+  });
+
+  const openEditDialog = (account: AccountRecord) => {
+    setEditingAccount(account);
+    setEditName(account.name);
+    setEditType(account.type);
+    setEditLinkedCard((account as any).linked_card_id || 'none');
+    setEditDialogOpen(true);
+  };
 
   const updateCategory = useMutation({
     mutationFn: async ({ id, category }: { id: string; category: string }) => {
@@ -296,6 +342,7 @@ const FinancePage = () => {
                     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                       {accounts.map((account) => {
                         const Icon = accountIcons[account.type] || Wallet;
+                        const linkedCard = creditCards.find(c => c.id === (account as any).linked_card_id);
                         return (
                           <Card key={account.id} className="rounded-2xl border border-border/70 bg-card/95 p-4 shadow-soft">
                             <div className="flex items-center justify-between">
@@ -308,9 +355,22 @@ const FinancePage = () => {
                                   <p className="text-xs text-muted-foreground">{account.type === 'wallet' ? 'Carteira' : account.type === 'bank' ? 'Banco' : 'Caixinha'}</p>
                                 </div>
                               </div>
-                              <button onClick={() => deleteAccount.mutate(account.id)} className="text-muted-foreground hover:text-destructive text-xs">✕</button>
+                              <div className="flex items-center gap-1">
+                                <button onClick={() => openEditDialog(account)} className="text-muted-foreground hover:text-primary p-1 rounded-lg hover:bg-muted transition-colors">
+                                  <Edit2 className="h-3.5 w-3.5" />
+                                </button>
+                                <button onClick={() => deleteAccount.mutate(account.id)} className="text-muted-foreground hover:text-destructive p-1 rounded-lg hover:bg-muted transition-colors">
+                                  <X className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
                             </div>
-                            <p className={`mt-3 text-2xl font-extrabold ${Number(account.balance) >= 0 ? 'text-finance-positive' : 'text-finance-negative'}`}>
+                            {linkedCard && (
+                              <div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+                                <CreditCard className="h-3 w-3" />
+                                <span>{linkedCard.name}</span>
+                              </div>
+                            )}
+                            <p className={`mt-2 text-2xl font-extrabold ${Number(account.balance) >= 0 ? 'text-finance-positive' : 'text-finance-negative'}`}>
                               {formatCurrency(Number(account.balance))}
                             </p>
                           </Card>
@@ -318,6 +378,48 @@ const FinancePage = () => {
                       })}
                     </div>
                   )}
+
+                  {/* Edit Account Dialog */}
+                  <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+                    <DialogContent>
+                      <DialogHeader><DialogTitle>Editar conta</DialogTitle></DialogHeader>
+                      <div className="mt-4 space-y-4">
+                        <div className="space-y-2">
+                          <Label>Nome da conta</Label>
+                          <Input value={editName} onChange={(e) => setEditName(e.target.value)} placeholder="Ex: Nubank" />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Tipo</Label>
+                          <Select onValueChange={setEditType} value={editType}>
+                            <SelectTrigger><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="wallet">Carteira</SelectItem>
+                              <SelectItem value="bank">Banco</SelectItem>
+                              <SelectItem value="savings">Caixinha</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Cartão vinculado</Label>
+                          <Select onValueChange={setEditLinkedCard} value={editLinkedCard}>
+                            <SelectTrigger><SelectValue placeholder="Nenhum" /></SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="none">Nenhum</SelectItem>
+                              {creditCards.map(card => (
+                                <SelectItem key={card.id} value={card.id}>
+                                  {card.name}{card.bank ? ` (${card.bank})` : ''}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <p className="text-xs text-muted-foreground">Vincule um cartão de crédito a esta conta</p>
+                        </div>
+                        <Button className="w-full gradient-primary text-primary-foreground" onClick={() => updateAccount.mutate()} disabled={!editName.trim()}>
+                          Salvar alterações
+                        </Button>
+                      </div>
+                    </DialogContent>
+                  </Dialog>
                 </TabsContent>
 
                 {/* Transactions Tab */}
