@@ -784,6 +784,24 @@ const FinancePage = () => {
                               <Input type="number" step="0.01" value={editTxAmount} onChange={(e) => setEditTxAmount(e.target.value)} />
                             )}
                           </div>
+                          <div className="flex items-center justify-between p-3 rounded-xl border border-border/60 bg-muted/20">
+                            <div className="flex items-center gap-2">
+                              {editTxPrivate ? <Lock className="h-4 w-4 text-accent" /> : <LockOpen className="h-4 w-4 text-muted-foreground" />}
+                              <div>
+                                <p className="text-sm font-medium text-foreground">Privado</p>
+                                <p className="text-xs text-muted-foreground">Não compartilhar com a família</p>
+                              </div>
+                            </div>
+                            <Button
+                              type="button"
+                              variant={editTxPrivate ? 'default' : 'outline'}
+                              size="sm"
+                              className={editTxPrivate ? 'gradient-primary text-primary-foreground' : ''}
+                              onClick={() => setEditTxPrivate(!editTxPrivate)}
+                            >
+                              {editTxPrivate ? '🔒 Privado' : '🔓 Visível'}
+                            </Button>
+                          </div>
                           <Button className="w-full gradient-primary text-primary-foreground" onClick={() => updateTransaction.mutate()}>
                             Salvar alterações
                           </Button>
