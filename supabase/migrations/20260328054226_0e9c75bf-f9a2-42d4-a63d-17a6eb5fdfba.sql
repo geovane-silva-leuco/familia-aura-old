@@ -1,0 +1,1 @@
+ALTER TABLE public.accounts ADD COLUMN IF NOT EXISTS linked_card_id uuid REFERENCES public.credit_cards(id) ON DELETE SET NULL;
