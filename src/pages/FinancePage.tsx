@@ -171,7 +171,39 @@ const FinancePage = () => {
     },
   });
 
-  const deleteAccount = useMutation({
+  const updateTransaction = useMutation({
+    mutationFn: async () => {
+      if (!editingTx || !user) return;
+      const isFromImport = (editingTx as any).source === 'import' || (editingTx as any).source === 'upload';
+      const updates: any = {
+        category: editTxCategory || null,
+        description: editTxDescription.trim() || null,
+      };
+      if (!isFromImport) {
+        updates.amount = parseFloat(editTxAmount);
+        if (isNaN(updates.amount) || updates.amount <= 0) throw new Error('Valor inválido');
+      }
+      const { error } = await supabase.from('transactions').update(updates).eq('id', editingTx.id);
+      if (error) throw error;
+      await logActivity(user.id, 'update', 'transaction', editingTx.id, updates);
+    },
+    onError: (e: any) => toast.error(e.message || 'Erro ao atualizar lançamento.'),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      setEditTxDialogOpen(false);
+      setEditingTx(null);
+      toast.success('Lançamento atualizado!');
+    },
+  });
+
+  const openEditTxDialog = (tx: TransactionRecord) => {
+    setEditingTx(tx);
+    setEditTxCategory(tx.category || '');
+    setEditTxAmount(String(tx.amount));
+    setEditTxDescription(tx.description || '');
+    setEditTxDialogOpen(true);
+  };
+
     mutationFn: async (id: string) => {
       const { error } = await supabase.from('accounts').delete().eq('id', id);
       if (error) throw error;
