@@ -354,6 +354,7 @@ const buildRunningTotal = (lineSeries: SeriesPoint[]): RunningTotalPoint[] => {
 };
 
 
+export const buildFinanceDashboardData = (
   accounts: AccountRecord[],
   transactions: TransactionRecord[],
   filters: FinanceFilters,
