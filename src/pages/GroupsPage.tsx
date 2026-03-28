@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Users, Plus, Crown, User, Trash2, Mail } from 'lucide-react';
+import { Users, Plus, Crown, User, Trash2, UserPlus } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
@@ -18,8 +18,11 @@ const GroupsPage = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [groupName, setGroupName] = useState('');
   const [groupType, setGroupType] = useState<string>('family');
-  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
   const [invitingGroupId, setInvitingGroupId] = useState<string | null>(null);
+  const [searchEmail, setSearchEmail] = useState('');
+  const [foundUsers, setFoundUsers] = useState<any[]>([]);
+  const [searching, setSearching] = useState(false);
 
   const { data: groups = [] } = useQuery({
     queryKey: ['groups', user?.id],
@@ -30,20 +33,39 @@ const GroupsPage = () => {
     enabled: !!user,
   });
 
+  const memberIds = groups.flatMap((g: any) => g.group_members?.map((m: any) => m.user_id) || []);
+  const { data: memberProfiles = [] } = useQuery({
+    queryKey: ['member-profiles', ...memberIds],
+    queryFn: async () => {
+      if (memberIds.length === 0) return [];
+      const { data } = await supabase.from('profiles').select('user_id, name, last_name').in('user_id', [...new Set(memberIds)]);
+      return data || [];
+    },
+    enabled: memberIds.length > 0,
+  });
+
+  const getProfileName = (userId: string) => {
+    if (userId === user?.id) return 'Você';
+    const p = memberProfiles.find((p: any) => p.user_id === userId);
+    return p ? `${p.name} ${p.last_name || ''}`.trim() : userId.slice(0, 8);
+  };
+
   const createGroup = useMutation({
     mutationFn: async () => {
       if (!user || !groupName) return;
-      const { data: group } = await supabase.from('groups').insert({
+      const { data: group, error: gErr } = await supabase.from('groups').insert({
         name: groupName,
         type: groupType as any,
         created_by: user.id,
       }).select('id').single();
+      if (gErr) throw gErr;
       if (group) {
-        await supabase.from('group_members').insert({
+        const { error: mErr } = await supabase.from('group_members').insert({
           group_id: group.id,
           user_id: user.id,
           role: 'admin' as any,
         });
+        if (mErr) throw mErr;
       }
     },
     onSuccess: () => {
@@ -51,7 +73,50 @@ const GroupsPage = () => {
       toast.success('Grupo criado! 🎉');
       setGroupName(''); setGroupType('family'); setDialogOpen(false);
     },
-    onError: () => toast.error('Erro ao criar grupo'),
+    onError: (e: any) => toast.error(`Erro ao criar grupo: ${e.message}`),
+  });
+
+  const searchUsers = async () => {
+    if (!searchEmail.trim()) return;
+    setSearching(true);
+    try {
+      const { data } = await supabase
+        .from('profiles')
+        .select('user_id, name, last_name, phone')
+        .or(`name.ilike.%${searchEmail}%,last_name.ilike.%${searchEmail}%,phone.ilike.%${searchEmail}%`);
+      const filtered = (data || []).filter((p: any) => p.user_id !== user?.id);
+      setFoundUsers(filtered);
+      if (filtered.length === 0) toast.info('Nenhum usuário encontrado');
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  const addMember = useMutation({
+    mutationFn: async ({ groupId, userId }: { groupId: string; userId: string }) => {
+      const { data: existing } = await supabase
+        .from('group_members')
+        .select('id')
+        .eq('group_id', groupId)
+        .eq('user_id', userId)
+        .maybeSingle();
+      if (existing) throw new Error('Usuário já é membro deste grupo');
+      const { error } = await supabase.from('group_members').insert({
+        group_id: groupId,
+        user_id: userId,
+        role: 'member' as any,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['groups'] });
+      queryClient.invalidateQueries({ queryKey: ['member-profiles'] });
+      toast.success('Membro adicionado! 🎉');
+      setFoundUsers([]);
+      setSearchEmail('');
+      setInviteDialogOpen(false);
+    },
+    onError: (e: any) => toast.error(e.message),
   });
 
   const deleteGroup = useMutation({
@@ -92,6 +157,42 @@ const GroupsPage = () => {
         </Dialog>
       </div>
 
+      {/* Invite member dialog */}
+      <Dialog open={inviteDialogOpen} onOpenChange={(o) => { setInviteDialogOpen(o); if (!o) { setFoundUsers([]); setSearchEmail(''); } }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Adicionar membro</DialogTitle></DialogHeader>
+          <div className="space-y-4 mt-4">
+            <div>
+              <Label>Buscar por nome ou telefone</Label>
+              <div className="flex gap-2 mt-1">
+                <Input value={searchEmail} onChange={e => setSearchEmail(e.target.value)} placeholder="Nome ou telefone do usuário" onKeyDown={e => e.key === 'Enter' && searchUsers()} />
+                <Button onClick={searchUsers} disabled={searching} variant="outline">Buscar</Button>
+              </div>
+            </div>
+            {foundUsers.length > 0 && (
+              <div className="space-y-2">
+                <Label>Usuários encontrados</Label>
+                {foundUsers.map((u: any) => (
+                  <div key={u.user_id} className="flex items-center justify-between p-3 rounded-lg border border-border bg-muted/30">
+                    <div>
+                      <p className="text-sm font-medium text-foreground">{u.name} {u.last_name || ''}</p>
+                      {u.phone && <p className="text-xs text-muted-foreground">{u.phone}</p>}
+                    </div>
+                    <Button
+                      size="sm"
+                      onClick={() => invitingGroupId && addMember.mutate({ groupId: invitingGroupId, userId: u.user_id })}
+                      className="gap-1"
+                    >
+                      <UserPlus className="w-3.5 h-3.5" /> Adicionar
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
       {groups.length === 0 ? (
         <Card className="p-8 shadow-soft border-border flex flex-col items-center justify-center text-center">
           <Users className="w-12 h-12 text-muted-foreground mb-4" />
@@ -115,26 +216,33 @@ const GroupsPage = () => {
                       <p className="text-xs text-muted-foreground">{group.type === 'family' ? 'Família' : 'Empresa'} • {group.group_members?.length || 0} membros</p>
                     </div>
                   </div>
-                  {group.created_by === user?.id && (
-                    <button onClick={() => deleteGroup.mutate(group.id)} className="text-muted-foreground hover:text-destructive transition-colors">
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  )}
+                  <div className="flex items-center gap-1">
+                    {group.created_by === user?.id && (
+                      <>
+                        <button
+                          onClick={() => { setInvitingGroupId(group.id); setInviteDialogOpen(true); }}
+                          className="p-1.5 text-muted-foreground hover:text-primary transition-colors rounded-md hover:bg-primary/10"
+                          title="Adicionar membro"
+                        >
+                          <UserPlus className="w-4 h-4" />
+                        </button>
+                        <button onClick={() => deleteGroup.mutate(group.id)} className="p-1.5 text-muted-foreground hover:text-destructive transition-colors rounded-md hover:bg-destructive/10">
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
 
                 <div className="space-y-2">
                   {group.group_members?.map((member: any) => (
                     <div key={member.id} className="flex items-center gap-2 text-sm">
                       {member.role === 'admin' ? <Crown className="w-3.5 h-3.5 text-accent" /> : <User className="w-3.5 h-3.5 text-muted-foreground" />}
-                      <span className="text-foreground">{member.user_id === user?.id ? 'Você' : member.user_id.slice(0, 8)}</span>
-                      <span className="text-xs text-muted-foreground">({member.role})</span>
+                      <span className="text-foreground">{getProfileName(member.user_id)}</span>
+                      <span className="text-xs text-muted-foreground">({member.role === 'admin' ? 'Admin' : 'Membro'})</span>
                     </div>
                   ))}
                 </div>
-
-                <p className="text-xs text-muted-foreground mt-3 pt-3 border-t border-border">
-                  💡 Convites por email estarão disponíveis em breve
-                </p>
               </Card>
             </motion.div>
           ))}
