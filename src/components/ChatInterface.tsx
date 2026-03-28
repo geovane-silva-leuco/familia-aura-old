@@ -361,7 +361,7 @@ const ChatInterface = ({ compact = false, folderId = null }: ChatInterfaceProps)
       const displayText = stripAction(fullContent);
       const intent = action?.type === 'expense' || action?.type === 'income' || action?.type === 'update_transaction' || action?.type === 'transfer'
         ? 'financeiro'
-        : action?.type === 'event'
+        : action?.type === 'event' || action?.type === 'reminder'
         ? 'agenda'
         : 'geral';
 
