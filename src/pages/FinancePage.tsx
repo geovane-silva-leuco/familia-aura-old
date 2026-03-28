@@ -664,6 +664,14 @@ const FinancePage = () => {
                       </Select>
                     </div>
                     <div className="rounded-xl border border-border/60 bg-muted/35 p-2.5">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground mb-1">Valor mín.</p>
+                      <Input className="h-8 text-xs" type="number" placeholder="0,00" value={txFilterMinValue} onChange={e => setTxFilterMinValue(e.target.value)} />
+                    </div>
+                    <div className="rounded-xl border border-border/60 bg-muted/35 p-2.5">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground mb-1">Valor máx.</p>
+                      <Input className="h-8 text-xs" type="number" placeholder="999999" value={txFilterMaxValue} onChange={e => setTxFilterMaxValue(e.target.value)} />
+                    </div>
+                    <div className="rounded-xl border border-border/60 bg-muted/35 p-2.5">
                       <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground mb-1">Buscar</p>
                       <Input className="h-8 text-xs" placeholder="Descrição..." value={txFilterSearch} onChange={e => setTxFilterSearch(e.target.value)} />
                     </div>
