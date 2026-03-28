@@ -60,6 +60,13 @@ const FinancePage = () => {
   const [accountType, setAccountType] = useState('wallet');
   const [activeTab, setActiveTab] = useState('dashboard');
 
+  // Edit account state
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [editingAccount, setEditingAccount] = useState<AccountRecord | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editType, setEditType] = useState('wallet');
+  const [editLinkedCard, setEditLinkedCard] = useState<string>('none');
+
   const { data: accounts = [] } = useQuery({
     queryKey: ['accounts', user?.id],
     queryFn: async () => {
