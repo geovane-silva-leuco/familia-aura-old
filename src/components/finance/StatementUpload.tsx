@@ -30,21 +30,29 @@ export const StatementUpload = () => {
   const [result, setResult] = useState<UploadResult | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
-  const readFileAsCSV = async (file: File): Promise<string> => {
+  const readFileContent = async (file: File): Promise<{ content: string; isPdf: boolean }> => {
     const ext = file.name.split('.').pop()?.toLowerCase();
 
     if (ext === 'csv') {
-      return await file.text();
+      return { content: await file.text(), isPdf: false };
     }
 
     if (ext === 'xlsx' || ext === 'xls') {
       const buffer = await file.arrayBuffer();
       const workbook = XLSX.read(buffer, { type: 'array' });
       const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-      return XLSX.utils.sheet_to_csv(firstSheet, { FS: ';' });
+      return { content: XLSX.utils.sheet_to_csv(firstSheet, { FS: ';' }), isPdf: false };
     }
 
-    throw new Error('Formato não suportado. Use CSV, XLS ou XLSX.');
+    if (ext === 'pdf') {
+      const buffer = await file.arrayBuffer();
+      const base64 = btoa(
+        new Uint8Array(buffer).reduce((data, byte) => data + String.fromCharCode(byte), '')
+      );
+      return { content: base64, isPdf: true };
+    }
+
+    throw new Error('Formato não suportado. Use PDF, CSV, XLS ou XLSX.');
   };
 
   const handleUpload = async () => {
