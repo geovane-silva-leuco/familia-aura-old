@@ -136,10 +136,17 @@ const SettingsPage = () => {
 
       if (profileRes.data) {
         const p = profileRes.data as any;
+        // Convert YYYY-MM-DD from DB to DD/MM/YYYY for display
+        let displayDate = '';
+        if (p.birth_date) {
+          const parts = p.birth_date.split('-');
+          if (parts.length === 3) displayDate = `${parts[2]}/${parts[1]}/${parts[0]}`;
+          else displayDate = p.birth_date;
+        }
         setProfile({
           name: p.name || '',
           last_name: p.last_name || '',
-          birth_date: p.birth_date || '',
+          birth_date: displayDate,
           marital_status: p.marital_status || '',
           phone: p.phone || '',
         });
