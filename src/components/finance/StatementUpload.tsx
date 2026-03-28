@@ -79,6 +79,7 @@ export const StatementUpload = () => {
             fileContent,
             fileName: selectedFile.name,
             accountName: bankName || undefined,
+            isPdf,
           }),
         }
       );
