@@ -9,7 +9,8 @@ import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { LogOut, User, CreditCard, Bell, DollarSign, Plus, Pencil, Trash2, Save, X, Loader2 } from 'lucide-react';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { LogOut, User, CreditCard, Bell, DollarSign, Plus, Pencil, Trash2, Save, X, Loader2, ShieldAlert } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface Profile {
@@ -219,11 +220,12 @@ const SettingsPage = () => {
       </div>
 
       <Tabs defaultValue="profile" className="space-y-4">
-        <TabsList className="grid grid-cols-4 w-full max-w-lg">
+        <TabsList className="grid grid-cols-5 w-full max-w-2xl">
           <TabsTrigger value="profile" className="gap-1.5 text-xs"><User className="w-3.5 h-3.5" />Perfil</TabsTrigger>
           <TabsTrigger value="income" className="gap-1.5 text-xs"><DollarSign className="w-3.5 h-3.5" />Renda</TabsTrigger>
           <TabsTrigger value="cards" className="gap-1.5 text-xs"><CreditCard className="w-3.5 h-3.5" />Cartões</TabsTrigger>
           <TabsTrigger value="alerts" className="gap-1.5 text-xs"><Bell className="w-3.5 h-3.5" />Alertas</TabsTrigger>
+          <TabsTrigger value="privacy" className="gap-1.5 text-xs"><ShieldAlert className="w-3.5 h-3.5" />LGPD</TabsTrigger>
         </TabsList>
 
         {/* PROFILE TAB */}
@@ -386,6 +388,65 @@ const SettingsPage = () => {
               <Button onClick={saveAlerts} className="gap-2">
                 <Save className="w-4 h-4" /> Salvar Alertas
               </Button>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* PRIVACY / LGPD TAB */}
+        <TabsContent value="privacy" className="space-y-4">
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">Privacidade e Proteção de Dados (LGPD)</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <p className="text-sm text-muted-foreground">
+                Em conformidade com a Lei Geral de Proteção de Dados (LGPD), você pode solicitar a exclusão permanente de todos os seus dados armazenados no sistema. Isso inclui mensagens, transações, eventos, lembretes, contas e configurações.
+              </p>
+              <div className="p-4 rounded-lg bg-destructive/10 border border-destructive/20 space-y-3">
+                <div className="flex items-start gap-3">
+                  <ShieldAlert className="w-5 h-5 text-destructive mt-0.5 flex-shrink-0" />
+                  <div>
+                    <p className="text-sm font-semibold text-destructive">Zona de Perigo</p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Esta ação é <strong>irreversível</strong>. Todos os seus dados serão permanentemente removidos dos nossos servidores. Sua conta continuará ativa, mas começará do zero.
+                    </p>
+                  </div>
+                </div>
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button variant="destructive" className="gap-2">
+                      <Trash2 className="w-4 h-4" /> Apagar todo meu histórico de IA e dados
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Tem certeza absoluta?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Esta ação vai apagar permanentemente: mensagens, transações, eventos, lembretes, contas financeiras, cartões, fontes de renda e preferências de alerta. Isso <strong>não pode ser desfeito</strong>.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                      <AlertDialogAction
+                        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                        onClick={async () => {
+                          try {
+                            const { error } = await supabase.rpc('delete_all_user_data', { target_user_id: user!.id });
+                            if (error) throw error;
+                            toast.success('Todos os seus dados foram apagados permanentemente.');
+                            loadAll();
+                          } catch (e) {
+                            console.error('LGPD delete error:', e);
+                            toast.error('Erro ao apagar dados. Tente novamente.');
+                          }
+                        }}
+                      >
+                        Sim, apagar tudo
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
