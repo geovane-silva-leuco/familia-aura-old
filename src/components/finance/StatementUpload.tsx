@@ -167,11 +167,11 @@ export const StatementUpload = () => {
               <Input
                 ref={fileRef}
                 type="file"
-                accept=".csv,.xls,.xlsx"
+                accept=".csv,.xls,.xlsx,.pdf"
                 className="mt-1"
                 onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
               />
-              <p className="text-xs text-muted-foreground mt-1">Formatos: CSV, XLS, XLSX</p>
+              <p className="text-xs text-muted-foreground mt-1">Formatos: PDF, CSV, XLS, XLSX</p>
             </div>
 
             <div>
