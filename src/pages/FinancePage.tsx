@@ -77,6 +77,16 @@ const FinancePage = () => {
     enabled: !!user,
   });
 
+  const { data: creditCards = [] } = useQuery({
+    queryKey: ['credit_cards', user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('credit_cards').select('*').eq('user_id', user!.id).order('name');
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!user,
+  });
+
   const { data: transactions = [] } = useQuery({
     queryKey: ['transactions', user?.id],
     queryFn: async () => {
