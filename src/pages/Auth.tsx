@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { lovable } from '@/integrations/lovable';
 import { useAuth } from '@/hooks/useAuth';
+import { storeGoogleTokensAndSync } from '@/lib/googleCalendar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -60,6 +61,8 @@ const Auth = () => {
         toast.error(sessionError.message || 'Não foi possível concluir o login com Google');
       } else {
         toast.success('Login com Google concluído!');
+        // Store Google Calendar tokens in background
+        storeGoogleTokensAndSync();
       }
 
       if (active) {
@@ -118,8 +121,10 @@ const Auth = () => {
       const result = await lovable.auth.signInWithOAuth('google', {
         redirect_uri: `${window.location.origin}/auth`,
         extraParams: {
-          prompt: 'select_account',
+          prompt: 'consent',
+          access_type: 'offline',
           hl: navigator.language || 'pt-BR',
+          scope: 'openid email profile https://www.googleapis.com/auth/calendar.events',
         },
       });
 
@@ -128,7 +133,6 @@ const Auth = () => {
         toast.error(result.error.message || 'Erro ao conectar com Google');
         setGoogleLoading(false);
       }
-      // If redirected, the page will reload - don't setGoogleLoading(false)
     } catch (err: any) {
       console.error('[Auth] Google OAuth exception:', err);
       toast.error('Erro ao conectar com Google');

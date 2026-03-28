@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { LogOut, User, CreditCard, Bell, DollarSign, Plus, Pencil, Trash2, Save, X, Loader2, ShieldAlert } from 'lucide-react';
+import { LogOut, User, CreditCard, Bell, DollarSign, Plus, Pencil, Trash2, Save, X, Loader2, ShieldAlert, Calendar } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface Profile {
@@ -97,6 +97,8 @@ const SettingsPage = () => {
 
   // Alerts
   const [alerts, setAlerts] = useState<AlertPrefs>({ group_messages: true, card_alerts: true, expense_alerts: true, weekly_summary: true });
+  const [calendarSync, setCalendarSync] = useState(false);
+  const [syncLoading, setSyncLoading] = useState(false);
 
   useEffect(() => {
     if (user) loadAll();
@@ -121,6 +123,7 @@ const SettingsPage = () => {
           marital_status: p.marital_status || '',
           phone: p.phone || '',
         });
+        setCalendarSync(p.calendar_sync_enabled || false);
       }
       if (incomeRes.data) setIncomeSources((incomeRes.data as any[]) || []);
       if (cardsRes.data) setCreditCards((cardsRes.data as any[]) || []);
@@ -229,10 +232,11 @@ const SettingsPage = () => {
       </div>
 
       <Tabs defaultValue="profile" className="space-y-4">
-        <TabsList className="grid grid-cols-5 w-full max-w-2xl">
+        <TabsList className="grid grid-cols-6 w-full max-w-3xl">
           <TabsTrigger value="profile" className="gap-1.5 text-xs"><User className="w-3.5 h-3.5" />Perfil</TabsTrigger>
           <TabsTrigger value="income" className="gap-1.5 text-xs"><DollarSign className="w-3.5 h-3.5" />Renda</TabsTrigger>
           <TabsTrigger value="cards" className="gap-1.5 text-xs"><CreditCard className="w-3.5 h-3.5" />Cartões</TabsTrigger>
+          <TabsTrigger value="calendar" className="gap-1.5 text-xs"><Calendar className="w-3.5 h-3.5" />Agenda</TabsTrigger>
           <TabsTrigger value="alerts" className="gap-1.5 text-xs"><Bell className="w-3.5 h-3.5" />Alertas</TabsTrigger>
           <TabsTrigger value="privacy" className="gap-1.5 text-xs"><ShieldAlert className="w-3.5 h-3.5" />LGPD</TabsTrigger>
         </TabsList>
@@ -369,6 +373,72 @@ const SettingsPage = () => {
                   </div>
                 </div>
               ))}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* CALENDAR SYNC TAB */}
+        <TabsContent value="calendar" className="space-y-4">
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">Sincronização com Google Agenda</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="flex items-center justify-between">
+                <div className="space-y-1">
+                  <p className="text-sm font-medium text-foreground">Sincronizar com Google Agenda</p>
+                  <p className="text-xs text-muted-foreground">
+                    Eventos criados no FamilIA serão adicionados ao seu Google Calendar com alarmes nativos.
+                  </p>
+                </div>
+                <Switch
+                  checked={calendarSync}
+                  onCheckedChange={async (checked) => {
+                    if (checked) {
+                      // Check if user has Google tokens
+                      const { data: tokens } = await supabase
+                        .from('google_tokens' as any)
+                        .select('id')
+                        .eq('user_id', user!.id)
+                        .maybeSingle();
+
+                      if (!tokens) {
+                        toast.error('Faça login com Google primeiro para ativar a sincronização.');
+                        // Redirect to Google OAuth
+                        const { lovable } = await import('@/integrations/lovable');
+                        await lovable.auth.signInWithOAuth('google', {
+                          redirect_uri: `${window.location.origin}/auth`,
+                          extraParams: {
+                            prompt: 'consent',
+                            access_type: 'offline',
+                            scope: 'openid email profile https://www.googleapis.com/auth/calendar.events',
+                          },
+                        });
+                        return;
+                      }
+                    }
+
+                    setSyncLoading(true);
+                    await supabase.from('profiles').update({ calendar_sync_enabled: checked } as any).eq('user_id', user!.id);
+                    setCalendarSync(checked);
+                    setSyncLoading(false);
+                    await logActivity(user!.id, 'update', 'calendar_sync', null, { enabled: checked });
+                    toast.success(checked ? 'Sincronização ativada! 📅' : 'Sincronização desativada');
+                  }}
+                  disabled={syncLoading}
+                />
+              </div>
+
+              {calendarSync && (
+                <div className="rounded-xl bg-primary/5 p-4 space-y-2">
+                  <p className="text-sm font-medium text-foreground">✅ Sincronização ativa</p>
+                  <ul className="text-xs text-muted-foreground space-y-1">
+                    <li>• Novos eventos criados aqui ou pela Aura vão automaticamente para o Google Agenda</li>
+                    <li>• Alarmes configurados: 30 minutos e 1 dia antes (personalizável via Aura)</li>
+                    <li>• Use "Sincronizar Google" na página de Agenda para importar eventos do Google</li>
+                  </ul>
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
