@@ -539,6 +539,7 @@ export type Database = {
           description: string | null
           id: string
           is_private: boolean
+          source: string
           type: Database["public"]["Enums"]["transaction_type"]
           user_id: string
         }
@@ -550,6 +551,7 @@ export type Database = {
           description?: string | null
           id?: string
           is_private?: boolean
+          source?: string
           type: Database["public"]["Enums"]["transaction_type"]
           user_id: string
         }
@@ -561,6 +563,7 @@ export type Database = {
           description?: string | null
           id?: string
           is_private?: boolean
+          source?: string
           type?: Database["public"]["Enums"]["transaction_type"]
           user_id?: string
         }
