@@ -152,6 +152,7 @@ const SettingsPage = () => {
   // Income CRUD
   const saveIncome = async (income: IncomeSource) => {
     const payload = { user_id: user!.id, name: income.name, type: income.type, amount: income.amount, description: income.description };
+    const isNew = !income.id;
     if (income.id) {
       const { error } = await supabase.from('income_sources' as any).update(payload as any).eq('id', income.id);
       if (error) { toast.error('Erro ao atualizar'); return; }
@@ -159,6 +160,7 @@ const SettingsPage = () => {
       const { error } = await supabase.from('income_sources' as any).insert(payload as any);
       if (error) { toast.error('Erro ao criar'); return; }
     }
+    await logActivity(user!.id, isNew ? 'create' : 'update', 'income_source', income.id || null, { name: income.name, amount: income.amount });
     toast.success(income.id ? 'Entrada atualizada!' : 'Entrada adicionada!');
     setEditingIncome(null);
     setShowIncomeForm(false);
@@ -167,6 +169,7 @@ const SettingsPage = () => {
 
   const deleteIncome = async (id: string) => {
     await supabase.from('income_sources' as any).delete().eq('id', id);
+    await logActivity(user!.id, 'delete', 'income_source', id);
     toast.success('Entrada removida');
     loadAll();
   };
