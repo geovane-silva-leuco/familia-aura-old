@@ -615,6 +615,46 @@ const FinancePage = () => {
 
                 {/* Transactions Tab */}
                 <TabsContent value="transactions" className="mt-4 space-y-3">
+                  {/* Filters */}
+                  <div className="grid gap-2 grid-cols-2 md:grid-cols-4">
+                    <div className="rounded-xl border border-border/60 bg-muted/35 p-2.5">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground mb-1">Tipo</p>
+                      <Select value={txFilterType} onValueChange={setTxFilterType}>
+                        <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">Todos</SelectItem>
+                          <SelectItem value="income">Receitas</SelectItem>
+                          <SelectItem value="expense">Despesas</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="rounded-xl border border-border/60 bg-muted/35 p-2.5">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground mb-1">Categoria</p>
+                      <Select value={txFilterCategory} onValueChange={setTxFilterCategory}>
+                        <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">Todas</SelectItem>
+                          <SelectItem value="sem_categoria">Sem categoria</SelectItem>
+                          {allCategories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="rounded-xl border border-border/60 bg-muted/35 p-2.5">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground mb-1">Conta</p>
+                      <Select value={txFilterAccount} onValueChange={setTxFilterAccount}>
+                        <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">Todas</SelectItem>
+                          {accounts.map(a => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="rounded-xl border border-border/60 bg-muted/35 p-2.5">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground mb-1">Buscar</p>
+                      <Input className="h-8 text-xs" placeholder="Descrição..." value={txFilterSearch} onChange={e => setTxFilterSearch(e.target.value)} />
+                    </div>
+                  </div>
+
                   {uncategorizedTxs.length > 0 && (
                     <div className="flex items-center gap-2 p-3 rounded-xl bg-accent/10 text-sm">
                       <Tag className="w-4 h-4 text-accent flex-shrink-0" />
@@ -626,12 +666,23 @@ const FinancePage = () => {
 
                   {/* Transaction list */}
                   <div className="space-y-2">
-                    {dashboardData.latestTransactions.length === 0 ? (
-                      <Card className="p-8 text-center border-dashed">
-                        <p className="text-muted-foreground">Nenhuma transação ainda.</p>
-                      </Card>
-                    ) : (
-                      dashboardData.latestTransactions.map((tx) => {
+                    {(() => {
+                      const filtered = dashboardData.latestTransactions.filter(tx => {
+                        if (txFilterType !== 'all' && tx.type !== txFilterType) return false;
+                        if (txFilterCategory === 'sem_categoria' && tx.category) return false;
+                        if (txFilterCategory !== 'all' && txFilterCategory !== 'sem_categoria' && tx.category !== txFilterCategory) return false;
+                        if (txFilterAccount !== 'all' && tx.account_id !== txFilterAccount) return false;
+                        if (txFilterSearch && !(tx.description || '').toLowerCase().includes(txFilterSearch.toLowerCase())) return false;
+                        return true;
+                      });
+                      if (filtered.length === 0) {
+                        return (
+                          <Card className="p-8 text-center border-dashed">
+                            <p className="text-muted-foreground">Nenhuma transação encontrada com os filtros atuais.</p>
+                          </Card>
+                        );
+                      }
+                      return filtered.map((tx) => {
                         const txSource = (tx as any).source || 'manual';
                         const isFromImport = txSource === 'import' || txSource === 'upload';
                         return (
@@ -660,8 +711,8 @@ const FinancePage = () => {
                           </div>
                         </div>
                         );
-                      })
-                    )}
+                      });
+                    })()}
                   </div>
 
                   {/* Edit Transaction Dialog */}
