@@ -20,7 +20,7 @@ interface Message {
 }
 
 interface ActionData {
-  type: 'expense' | 'income' | 'event' | 'update_transaction' | 'delete_transaction' | 'transfer';
+  type: 'expense' | 'income' | 'event' | 'update_transaction' | 'delete_transaction' | 'transfer' | 'reminder';
   amount?: number;
   category?: string;
   description?: string;
@@ -33,6 +33,8 @@ interface ActionData {
   to_account?: string;
   transaction_id?: string;
   updates?: Record<string, any>;
+  remind_at?: string;
+  recurrence?: string | null;
 }
 
 const stripAction = (text: string) => text.replace(/:::ACTION:::[\s\S]*?:::END_ACTION:::/g, '').trim();
@@ -226,6 +228,20 @@ const processAction = async (action: ActionData, userId: string) => {
       });
 
       toast.success(`📅 Evento criado: ${action.title}`);
+    } else if (action.type === 'reminder') {
+      const { data: rem } = await supabase.from('reminders' as any).insert({
+        user_id: userId,
+        title: action.title!,
+        remind_at: action.remind_at!,
+        description: action.description || null,
+        recurrence: action.recurrence || null,
+      } as any).select('id').single();
+
+      await logActivity(userId, 'create', 'reminder', (rem as any)?.id || null, 'aura', {
+        title: action.title, remind_at: action.remind_at, recurrence: action.recurrence,
+      });
+
+      toast.success(`🔔 Lembrete criado: ${action.title}${action.recurrence ? ' (recorrente)' : ''}`);
     }
   } catch (err: any) {
     toast.error('Erro ao processar ação: ' + (err.message || 'desconhecido'));
@@ -345,7 +361,7 @@ const ChatInterface = ({ compact = false, folderId = null }: ChatInterfaceProps)
       const displayText = stripAction(fullContent);
       const intent = action?.type === 'expense' || action?.type === 'income' || action?.type === 'update_transaction' || action?.type === 'transfer'
         ? 'financeiro'
-        : action?.type === 'event'
+        : action?.type === 'event' || action?.type === 'reminder'
         ? 'agenda'
         : 'geral';
 
