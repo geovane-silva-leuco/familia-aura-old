@@ -52,7 +52,7 @@ const AppLayout = () => {
         </main>
       </div>
 
-      <InitialOnboardingDialog />
+      
     </div>
   );
 };
