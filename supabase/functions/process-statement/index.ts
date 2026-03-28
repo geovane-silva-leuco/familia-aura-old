@@ -281,6 +281,7 @@ OTHER RULES:
           category,
           created_at: tx.date ? new Date(tx.date).toISOString() : new Date().toISOString(),
           is_private: false,
+          source: 'import',
         };
       });
 
