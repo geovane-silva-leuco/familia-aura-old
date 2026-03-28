@@ -391,6 +391,65 @@ const SettingsPage = () => {
             </CardContent>
           </Card>
         </TabsContent>
+
+        {/* PRIVACY / LGPD TAB */}
+        <TabsContent value="privacy" className="space-y-4">
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">Privacidade e Proteção de Dados (LGPD)</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <p className="text-sm text-muted-foreground">
+                Em conformidade com a Lei Geral de Proteção de Dados (LGPD), você pode solicitar a exclusão permanente de todos os seus dados armazenados no sistema. Isso inclui mensagens, transações, eventos, lembretes, contas e configurações.
+              </p>
+              <div className="p-4 rounded-lg bg-destructive/10 border border-destructive/20 space-y-3">
+                <div className="flex items-start gap-3">
+                  <ShieldAlert className="w-5 h-5 text-destructive mt-0.5 flex-shrink-0" />
+                  <div>
+                    <p className="text-sm font-semibold text-destructive">Zona de Perigo</p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Esta ação é <strong>irreversível</strong>. Todos os seus dados serão permanentemente removidos dos nossos servidores. Sua conta continuará ativa, mas começará do zero.
+                    </p>
+                  </div>
+                </div>
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button variant="destructive" className="gap-2">
+                      <Trash2 className="w-4 h-4" /> Apagar todo meu histórico de IA e dados
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Tem certeza absoluta?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Esta ação vai apagar permanentemente: mensagens, transações, eventos, lembretes, contas financeiras, cartões, fontes de renda e preferências de alerta. Isso <strong>não pode ser desfeito</strong>.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                      <AlertDialogAction
+                        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                        onClick={async () => {
+                          try {
+                            const { error } = await supabase.rpc('delete_all_user_data', { target_user_id: user!.id });
+                            if (error) throw error;
+                            toast.success('Todos os seus dados foram apagados permanentemente.');
+                            loadAll();
+                          } catch (e) {
+                            console.error('LGPD delete error:', e);
+                            toast.error('Erro ao apagar dados. Tente novamente.');
+                          }
+                        }}
+                      >
+                        Sim, apagar tudo
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
       </Tabs>
     </div>
   );
