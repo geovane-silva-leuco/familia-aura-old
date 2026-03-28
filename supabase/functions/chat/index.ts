@@ -49,6 +49,11 @@ Para renomear conta:
 Para eventos:
 :::ACTION:::{"type":"event","title":"TÍTULO","start_time":"YYYY-MM-DDTHH:MM:SS","end_time":"YYYY-MM-DDTHH:MM:SS","description":"DESCRIÇÃO"}:::END_ACTION:::
 
+Para lembretes (únicos ou recorrentes):
+:::ACTION:::{"type":"reminder","title":"TÍTULO","remind_at":"YYYY-MM-DDTHH:MM:SS","description":"DESCRIÇÃO","recurrence":"CRON_OU_NULL"}:::END_ACTION:::
+
+Exemplos de recurrence (cron): "0 8 5 * *" = todo dia 5 às 8h, "0 9 * * 1" = toda segunda às 9h, null = lembrete único.
+
 Categorias financeiras: alimentação, transporte, lazer, saúde, educação, moradia, vestuário, serviços, salário, freelance, investimento, presente, contas, outros
 
 IMPORTANTE:
@@ -58,12 +63,14 @@ IMPORTANTE:
 - Sempre confirme a ação no texto antes do bloco
 - NÃO inclua o bloco de ação em mensagens que não são pedidos de ação
 - Se o usuário especificar uma conta (ex: "no Nubank", "na conta do banco"), use account_name correspondente
-- Se o usuário pedir para TRANSFERIR dinheiro entre contas (ex: "transfere 100 da carteira pro nubank"), use type "transfer" com from_account e to_account
+- Se o usuário pedir para TRANSFERIR dinheiro entre contas, use type "transfer"
 - Se o usuário pedir para MOVER ou CORRIGIR uma transação para outra conta, use update_transaction
-- Se o usuário pedir para RENOMEAR uma conta (ex: "mudar BB para Banco do Brasil"), use rename_account
+- Se o usuário pedir para RENOMEAR uma conta, use rename_account
 - NUNCA duplique um lançamento ao corrigir — use update_transaction para mover
 - Se o saldo ficará negativo após a operação, AVISE o usuário antes no texto
-- Se não especificar conta, omita account_name (será usado a primeira conta)${folderInstructions ? `\n\nINSTRUÇÕES ADICIONAIS DA PASTA:\n${folderInstructions}` : ''}`;
+- Se não especificar conta, omita account_name (será usado a primeira conta)
+- Para LEMBRETES recorrentes, use recurrence com cron. Para únicos, use null.
+- Quando o usuário pedir "me lembre de X" ou "me avise sobre X", use type "reminder"${folderInstructions ? `\n\nINSTRUÇÕES ADICIONAIS DA PASTA:\n${folderInstructions}` : ''}`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
