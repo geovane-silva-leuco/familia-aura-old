@@ -123,7 +123,35 @@ const FinancePage = () => {
     },
   });
 
-  const updateCategory = useMutation({
+  const updateAccount = useMutation({
+    mutationFn: async () => {
+      if (!editingAccount || !user) return;
+      const updates: any = {
+        name: editName.trim(),
+        type: editType as 'wallet' | 'bank' | 'savings',
+        linked_card_id: editLinkedCard === 'none' ? null : editLinkedCard,
+      };
+      const { error } = await supabase.from('accounts').update(updates).eq('id', editingAccount.id);
+      if (error) throw error;
+      await logActivity(user.id, 'update', 'account', editingAccount.id, updates);
+    },
+    onError: () => toast.error('Erro ao atualizar a conta.'),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['accounts'] });
+      setEditDialogOpen(false);
+      setEditingAccount(null);
+      toast.success('Conta atualizada!');
+    },
+  });
+
+  const openEditDialog = (account: AccountRecord) => {
+    setEditingAccount(account);
+    setEditName(account.name);
+    setEditType(account.type);
+    setEditLinkedCard((account as any).linked_card_id || 'none');
+    setEditDialogOpen(true);
+  };
+
     mutationFn: async ({ id, category }: { id: string; category: string }) => {
       const { error } = await supabase.from('transactions').update({ category } as any).eq('id', id);
       if (error) throw error;
