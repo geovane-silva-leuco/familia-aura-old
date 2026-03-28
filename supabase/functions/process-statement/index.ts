@@ -133,14 +133,21 @@ Deno.serve(async (req) => {
     let csvContent: string;
 
     if (isPdf) {
-      // Use Gemini to extract transactions from PDF
-      const ai = createLovableAI();
-      const result = await ai.chat.completions.create({
-        model: "google/gemini-2.5-flash",
-        messages: [
-          {
-            role: "system",
-            content: `You are a bank statement OCR parser. Extract ALL transactions from the PDF and return ONLY a CSV with semicolon delimiter. Use these exact headers:
+      const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+      if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY não configurada");
+
+      const aiResp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${LOVABLE_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "google/gemini-2.5-flash",
+          messages: [
+            {
+              role: "system",
+              content: `You are a bank statement OCR parser. Extract ALL transactions from the PDF and return ONLY a CSV with semicolon delimiter. Use these exact headers:
 data;descricao;valor
 Rules:
 - data: dd/mm/yyyy format
@@ -148,21 +155,29 @@ Rules:
 - valor: number with dot decimal (negative for expenses, positive for income). Example: -50.00 or 1500.00
 - No currency symbols, no quotes, no extra columns
 - Return ONLY the CSV, no explanation`
-          },
-          {
-            role: "user",
-            content: [
-              {
-                type: "image_url",
-                image_url: { url: `data:application/pdf;base64,${fileContent}` }
-              },
-              { type: "text", text: "Extract all transactions from this bank statement as CSV." }
-            ] as any
-          }
-        ],
+            },
+            {
+              role: "user",
+              content: [
+                {
+                  type: "image_url",
+                  image_url: { url: `data:application/pdf;base64,${fileContent}` }
+                },
+                { type: "text", text: "Extract all transactions from this bank statement as CSV." }
+              ]
+            }
+          ],
+        }),
       });
 
-      csvContent = (result.choices[0]?.message?.content || "").replace(/```csv\n?/g, "").replace(/```\n?/g, "").trim();
+      if (!aiResp.ok) {
+        const errText = await aiResp.text();
+        console.error("Gemini PDF error:", aiResp.status, errText);
+        throw new Error("Erro ao processar PDF com IA");
+      }
+
+      const aiData = await aiResp.json();
+      csvContent = (aiData.choices?.[0]?.message?.content || "").replace(/```csv\n?/g, "").replace(/```\n?/g, "").trim();
 
       if (!csvContent || csvContent.split("\n").length < 2) {
         return new Response(JSON.stringify({ error: "Não foi possível extrair transações do PDF." }), {
