@@ -480,33 +480,76 @@ const FinancePage = () => {
                         <p className="text-muted-foreground">Nenhuma transação ainda.</p>
                       </Card>
                     ) : (
-                      dashboardData.latestTransactions.map((tx) => (
+                      dashboardData.latestTransactions.map((tx) => {
+                        const txSource = (tx as any).source || 'manual';
+                        const isFromImport = txSource === 'import' || txSource === 'upload';
+                        return (
                         <div key={tx.id} className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 rounded-xl bg-muted/35 px-3 py-3 text-sm border border-border/40">
                           <div className="flex-1 min-w-0">
                             <p className="font-semibold text-foreground truncate">{tx.description || 'Sem descrição'}</p>
-                            <p className="text-xs text-muted-foreground">{format(new Date(tx.created_at), 'dd/MM/yyyy HH:mm')} · {accountMap[tx.account_id] || 'Conta'}</p>
+                            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                              <span>{format(new Date(tx.created_at), 'dd/MM/yyyy HH:mm')}</span>
+                              <span>·</span>
+                              <span>{accountMap[tx.account_id] || 'Conta'}</span>
+                              {isFromImport && (
+                                <span className="px-1.5 py-0.5 rounded bg-muted text-[10px] font-medium">extrato</span>
+                              )}
+                            </div>
                           </div>
                           <div className="flex items-center gap-2 flex-shrink-0">
-                            {tx.category ? (
+                            {tx.category && (
                               <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground">{tx.category}</span>
-                            ) : (
-                              <Select onValueChange={(cat) => updateCategory.mutate({ id: tx.id, category: cat })}>
-                                <SelectTrigger className="h-7 w-32 text-xs rounded-lg border-accent/50">
-                                  <SelectValue placeholder="Classificar" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {CATEGORY_OPTIONS.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                                </SelectContent>
-                              </Select>
                             )}
                             <span className={`font-bold whitespace-nowrap ${tx.type === 'income' ? 'text-finance-positive' : 'text-finance-negative'}`}>
                               {tx.type === 'income' ? '+' : '-'}{formatCurrency(Number(tx.amount))}
                             </span>
+                            <button onClick={() => openEditTxDialog(tx)} className="text-muted-foreground hover:text-primary p-1 rounded-lg hover:bg-muted transition-colors">
+                              <Edit2 className="h-3.5 w-3.5" />
+                            </button>
                           </div>
                         </div>
-                      ))
+                        );
+                      })
                     )}
                   </div>
+
+                  {/* Edit Transaction Dialog */}
+                  <Dialog open={editTxDialogOpen} onOpenChange={setEditTxDialogOpen}>
+                    <DialogContent>
+                      <DialogHeader><DialogTitle>Editar lançamento</DialogTitle></DialogHeader>
+                      {editingTx && (
+                        <div className="mt-4 space-y-4">
+                          <div className="space-y-2">
+                            <Label>Descrição</Label>
+                            <Input value={editTxDescription} onChange={(e) => setEditTxDescription(e.target.value)} />
+                          </div>
+                          <div className="space-y-2">
+                            <Label>Categoria</Label>
+                            <Select onValueChange={setEditTxCategory} value={editTxCategory}>
+                              <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
+                              <SelectContent>
+                                {CATEGORY_OPTIONS.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div className="space-y-2">
+                            <Label>Valor (R$)</Label>
+                            {((editingTx as any).source === 'import' || (editingTx as any).source === 'upload') ? (
+                              <div>
+                                <Input value={editTxAmount} disabled className="bg-muted" />
+                                <p className="text-xs text-muted-foreground mt-1">Valor de extrato não pode ser alterado</p>
+                              </div>
+                            ) : (
+                              <Input type="number" step="0.01" value={editTxAmount} onChange={(e) => setEditTxAmount(e.target.value)} />
+                            )}
+                          </div>
+                          <Button className="w-full gradient-primary text-primary-foreground" onClick={() => updateTransaction.mutate()}>
+                            Salvar alterações
+                          </Button>
+                        </div>
+                      )}
+                    </DialogContent>
+                  </Dialog>
                 </TabsContent>
               </Tabs>
             </div>
