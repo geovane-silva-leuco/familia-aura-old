@@ -24,7 +24,6 @@ const DashboardPage = () => {
     if (window.matchMedia('(display-mode: standalone)').matches) setIsInstalled(true);
     return () => window.removeEventListener('beforeinstallprompt', handler);
   }, []);
-  const { user } = useAuth();
   const name = user?.user_metadata?.name || 'Usuário';
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
