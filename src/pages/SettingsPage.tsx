@@ -123,6 +123,7 @@ const SettingsPage = () => {
           marital_status: p.marital_status || '',
           phone: p.phone || '',
         });
+        setCalendarSync(p.calendar_sync_enabled || false);
       }
       if (incomeRes.data) setIncomeSources((incomeRes.data as any[]) || []);
       if (cardsRes.data) setCreditCards((cardsRes.data as any[]) || []);
