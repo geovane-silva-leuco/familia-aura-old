@@ -102,6 +102,24 @@ const SettingsPage = () => {
   const [googleConnected, setGoogleConnected] = useState(false);
   const [checkingGoogle, setCheckingGoogle] = useState(true);
 
+  // Check Google Calendar connection status
+  useEffect(() => {
+    if (user) {
+      checkGoogleConnection();
+    }
+  }, [user]);
+
+  const checkGoogleConnection = async () => {
+    setCheckingGoogle(true);
+    const { data: tokens } = await supabase
+      .from('google_tokens' as any)
+      .select('id')
+      .eq('user_id', user!.id)
+      .maybeSingle();
+    setGoogleConnected(!!tokens);
+    setCheckingGoogle(false);
+  };
+
   useEffect(() => {
     if (user) loadAll();
   }, [user]);
