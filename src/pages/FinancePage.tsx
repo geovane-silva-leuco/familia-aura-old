@@ -74,6 +74,11 @@ const FinancePage = () => {
   const [editTxAmount, setEditTxAmount] = useState('');
   const [editTxDescription, setEditTxDescription] = useState('');
 
+  // Transaction tab filters
+  const [txFilterType, setTxFilterType] = useState('all');
+  const [txFilterCategory, setTxFilterCategory] = useState('all');
+  const [txFilterAccount, setTxFilterAccount] = useState('all');
+  const [txFilterSearch, setTxFilterSearch] = useState('');
   // New category state
   const [newCategoryDialogOpen, setNewCategoryDialogOpen] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
