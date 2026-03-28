@@ -110,6 +110,7 @@ const GroupsPage = () => {
       });
       if (error) throw error;
       await logActivity(user!.id, 'create', 'group_member', null, { groupId, userId });
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['groups'] });
       queryClient.invalidateQueries({ queryKey: ['member-profiles'] });
