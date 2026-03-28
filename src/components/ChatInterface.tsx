@@ -20,7 +20,7 @@ interface Message {
 }
 
 interface ActionData {
-  type: 'expense' | 'income' | 'event' | 'update_transaction' | 'delete_transaction' | 'transfer';
+  type: 'expense' | 'income' | 'event' | 'update_transaction' | 'delete_transaction' | 'transfer' | 'reminder';
   amount?: number;
   category?: string;
   description?: string;
@@ -33,6 +33,8 @@ interface ActionData {
   to_account?: string;
   transaction_id?: string;
   updates?: Record<string, any>;
+  remind_at?: string;
+  recurrence?: string | null;
 }
 
 const stripAction = (text: string) => text.replace(/:::ACTION:::[\s\S]*?:::END_ACTION:::/g, '').trim();
