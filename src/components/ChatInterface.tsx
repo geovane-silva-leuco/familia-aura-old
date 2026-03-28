@@ -231,6 +231,22 @@ const processAction = async (action: ActionData, userId: string) => {
       });
 
       toast.success(`📅 Evento criado: ${action.title}`);
+
+      // Push to Google Calendar in background if user has sync enabled
+      if (ev?.id) {
+        const { data: profile } = await supabase.from('profiles').select('calendar_sync_enabled').eq('user_id', userId).single();
+        if ((profile as any)?.calendar_sync_enabled) {
+          pushEventToGoogle(ev.id, {
+            title: action.title!,
+            description: action.description,
+            location: action.location,
+            start_time: action.start_time!,
+            end_time: action.end_time,
+          }).then((gid) => {
+            if (gid) toast.success('Sincronizado com Google Agenda ✓');
+          });
+        }
+      }
     } else if (action.type === 'reminder') {
       const { data: rem } = await supabase.from('reminders' as any).insert({
         user_id: userId,
