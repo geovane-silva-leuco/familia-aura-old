@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Users, Plus, Crown, User, Trash2, UserPlus } from 'lucide-react';
+import { Users, Plus, Crown, User, Trash2, Mail, Check, X } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
@@ -21,9 +21,7 @@ const GroupsPage = () => {
   const [groupType, setGroupType] = useState<string>('family');
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
   const [invitingGroupId, setInvitingGroupId] = useState<string | null>(null);
-  const [searchEmail, setSearchEmail] = useState('');
-  const [foundUsers, setFoundUsers] = useState<any[]>([]);
-  const [searching, setSearching] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState('');
 
   const { data: groups = [] } = useQuery({
     queryKey: ['groups', user?.id],
@@ -32,6 +30,19 @@ const GroupsPage = () => {
       return data || [];
     },
     enabled: !!user,
+  });
+
+  // Fetch pending invitations for this user
+  const { data: pendingInvitations = [] } = useQuery({
+    queryKey: ['group-invitations', user?.email],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('group_invitations')
+        .select('*, groups(name, type)')
+        .eq('status', 'pending');
+      return data || [];
+    },
+    enabled: !!user?.email,
   });
 
   const memberIds = groups.flatMap((g: any) => g.group_members?.map((m: any) => m.user_id) || []);
@@ -78,46 +89,52 @@ const GroupsPage = () => {
     onError: (e: any) => toast.error(`Erro ao criar grupo: ${e.message}`),
   });
 
-  const searchUsers = async () => {
-    if (!searchEmail.trim()) return;
-    setSearching(true);
-    try {
-      const { data } = await supabase
-        .from('profiles')
-        .select('user_id, name, last_name, phone')
-        .or(`name.ilike.%${searchEmail}%,last_name.ilike.%${searchEmail}%,phone.ilike.%${searchEmail}%`);
-      const filtered = (data || []).filter((p: any) => p.user_id !== user?.id);
-      setFoundUsers(filtered);
-      if (filtered.length === 0) toast.info('Nenhum usuário encontrado');
-    } finally {
-      setSearching(false);
-    }
-  };
-
-  const addMember = useMutation({
-    mutationFn: async ({ groupId, userId }: { groupId: string; userId: string }) => {
-      const { data: existing } = await supabase
-        .from('group_members')
-        .select('id')
-        .eq('group_id', groupId)
-        .eq('user_id', userId)
-        .maybeSingle();
-      if (existing) throw new Error('Usuário já é membro deste grupo');
-      const { error } = await supabase.from('group_members').insert({
-        group_id: groupId,
-        user_id: userId,
-        role: 'member' as any,
-      });
-      if (error) throw error;
-      await logActivity(user!.id, 'create', 'group_member', null, { groupId, userId });
+  const sendInvite = useMutation({
+    mutationFn: async () => {
+      if (!user || !invitingGroupId || !inviteEmail.trim()) return;
+      if (inviteEmail.toLowerCase() === user.email?.toLowerCase()) {
+        throw new Error('Você não pode convidar a si mesmo.');
+      }
+      const { error } = await supabase.from('group_invitations').insert({
+        group_id: invitingGroupId,
+        invited_email: inviteEmail.trim().toLowerCase(),
+        invited_by: user.id,
+      } as any);
+      if (error) {
+        if (error.code === '23505') throw new Error('Este e-mail já foi convidado para este grupo.');
+        throw error;
+      }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['groups'] });
-      queryClient.invalidateQueries({ queryKey: ['member-profiles'] });
-      toast.success('Membro adicionado! 🎉');
-      setFoundUsers([]);
-      setSearchEmail('');
+      toast.success('Convite enviado! O usuário verá na tela de Grupos.');
+      setInviteEmail('');
       setInviteDialogOpen(false);
+      queryClient.invalidateQueries({ queryKey: ['group-invitations'] });
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+
+  const respondInvitation = useMutation({
+    mutationFn: async ({ invitationId, groupId, accept }: { invitationId: string; groupId: string; accept: boolean }) => {
+      if (accept) {
+        // Add as member
+        const { error: mErr } = await supabase.from('group_members').insert({
+          group_id: groupId,
+          user_id: user!.id,
+          role: 'member' as any,
+        });
+        if (mErr) throw mErr;
+      }
+      // Update invitation status
+      const { error } = await supabase.from('group_invitations')
+        .update({ status: accept ? 'accepted' : 'rejected' } as any)
+        .eq('id', invitationId);
+      if (error) throw error;
+    },
+    onSuccess: (_, vars) => {
+      queryClient.invalidateQueries({ queryKey: ['groups'] });
+      queryClient.invalidateQueries({ queryKey: ['group-invitations'] });
+      toast.success(vars.accept ? 'Você entrou no grupo! 🎉' : 'Convite recusado.');
     },
     onError: (e: any) => toast.error(e.message),
   });
@@ -161,43 +178,81 @@ const GroupsPage = () => {
         </Dialog>
       </div>
 
-      {/* Invite member dialog */}
-      <Dialog open={inviteDialogOpen} onOpenChange={(o) => { setInviteDialogOpen(o); if (!o) { setFoundUsers([]); setSearchEmail(''); } }}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Adicionar membro</DialogTitle></DialogHeader>
-          <div className="space-y-4 mt-4">
-            <div>
-              <Label>Buscar por nome ou telefone</Label>
-              <div className="flex gap-2 mt-1">
-                <Input value={searchEmail} onChange={e => setSearchEmail(e.target.value)} placeholder="Nome ou telefone do usuário" onKeyDown={e => e.key === 'Enter' && searchUsers()} />
-                <Button onClick={searchUsers} disabled={searching} variant="outline">Buscar</Button>
-              </div>
-            </div>
-            {foundUsers.length > 0 && (
-              <div className="space-y-2">
-                <Label>Usuários encontrados</Label>
-                {foundUsers.map((u: any) => (
-                  <div key={u.user_id} className="flex items-center justify-between p-3 rounded-lg border border-border bg-muted/30">
-                    <div>
-                      <p className="text-sm font-medium text-foreground">{u.name} {u.last_name || ''}</p>
-                      {u.phone && <p className="text-xs text-muted-foreground">{u.phone}</p>}
+      {/* Pending invitations */}
+      {pendingInvitations.length > 0 && (
+        <div className="space-y-3">
+          <h2 className="text-lg font-semibold text-foreground">Convites pendentes</h2>
+          {pendingInvitations.map((inv: any) => (
+            <motion.div key={inv.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+              <Card className="p-4 shadow-soft border-primary/20 bg-primary/5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                      <Mail className="w-5 h-5 text-primary" />
                     </div>
+                    <div>
+                      <p className="font-semibold text-foreground">
+                        {inv.groups?.name || 'Grupo'}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {inv.groups?.type === 'family' ? 'Família' : 'Empresa'} • Convite recebido
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
                     <Button
                       size="sm"
-                      onClick={() => invitingGroupId && addMember.mutate({ groupId: invitingGroupId, userId: u.user_id })}
+                      onClick={() => respondInvitation.mutate({ invitationId: inv.id, groupId: inv.group_id, accept: true })}
+                      className="gap-1 gradient-primary text-primary-foreground"
+                    >
+                      <Check className="w-3.5 h-3.5" /> Aceitar
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => respondInvitation.mutate({ invitationId: inv.id, groupId: inv.group_id, accept: false })}
                       className="gap-1"
                     >
-                      <UserPlus className="w-3.5 h-3.5" /> Adicionar
+                      <X className="w-3.5 h-3.5" /> Recusar
                     </Button>
                   </div>
-                ))}
-              </div>
-            )}
+                </div>
+              </Card>
+            </motion.div>
+          ))}
+        </div>
+      )}
+
+      {/* Invite member dialog */}
+      <Dialog open={inviteDialogOpen} onOpenChange={(o) => { setInviteDialogOpen(o); if (!o) setInviteEmail(''); }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Convidar membro por e-mail</DialogTitle></DialogHeader>
+          <div className="space-y-4 mt-4">
+            <div>
+              <Label>E-mail do usuário</Label>
+              <Input
+                type="email"
+                value={inviteEmail}
+                onChange={e => setInviteEmail(e.target.value)}
+                placeholder="email@exemplo.com"
+                onKeyDown={e => e.key === 'Enter' && sendInvite.mutate()}
+              />
+              <p className="text-xs text-muted-foreground mt-1">
+                O convite aparecerá na tela de Grupos do usuário convidado.
+              </p>
+            </div>
+            <Button
+              onClick={() => sendInvite.mutate()}
+              className="w-full gradient-primary text-primary-foreground gap-2"
+              disabled={!inviteEmail.trim() || sendInvite.isPending}
+            >
+              <Mail className="w-4 h-4" /> Enviar convite
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
 
-      {groups.length === 0 ? (
+      {groups.length === 0 && pendingInvitations.length === 0 ? (
         <Card className="p-8 shadow-soft border-border flex flex-col items-center justify-center text-center">
           <Users className="w-12 h-12 text-muted-foreground mb-4" />
           <h2 className="text-lg font-semibold text-foreground mb-2">Nenhum grupo ainda</h2>
@@ -226,9 +281,9 @@ const GroupsPage = () => {
                         <button
                           onClick={() => { setInvitingGroupId(group.id); setInviteDialogOpen(true); }}
                           className="p-1.5 text-muted-foreground hover:text-primary transition-colors rounded-md hover:bg-primary/10"
-                          title="Adicionar membro"
+                          title="Convidar membro"
                         >
-                          <UserPlus className="w-4 h-4" />
+                          <Mail className="w-4 h-4" />
                         </button>
                         <button onClick={() => deleteGroup.mutate(group.id)} className="p-1.5 text-muted-foreground hover:text-destructive transition-colors rounded-md hover:bg-destructive/10">
                           <Trash2 className="w-4 h-4" />
