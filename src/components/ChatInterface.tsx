@@ -35,6 +35,7 @@ interface ActionData {
   updates?: Record<string, any>;
   remind_at?: string;
   recurrence?: string | null;
+  is_private?: boolean;
 }
 
 const stripAction = (text: string) => text.replace(/:::ACTION:::[\s\S]*?:::END_ACTION:::/g, '').trim();
