@@ -88,11 +88,23 @@ function normalizeTransactions(rows: Array<Record<string, string>>): Array<{
         dateStr = `${y}-${m}-${d}`;
       }
 
+      // Detect returned/reversed transactions
+      const desc = (row[descKey || ""] || "").toLowerCase();
+      const isReturn = /devolv|estorn|devolu/.test(desc);
+
+      // Determine type: if amount is positive or transaction is a return, it's income
+      let txType: "income" | "expense";
+      if (isReturn) {
+        txType = "income"; // Returns are always income regardless of sign
+      } else {
+        txType = amount >= 0 ? "income" : "expense";
+      }
+
       return {
         date: dateStr,
         description: row[descKey || ""] || "Sem descrição",
         amount: Math.abs(amount),
-        type: (amount >= 0 ? "income" : "expense") as "income" | "expense",
+        type: txType,
       };
     })
     .filter(Boolean) as any;
@@ -163,8 +175,11 @@ CRITICAL RULES FOR VALOR:
 - Brazilian statements use COMMA as decimal separator (e.g. "37,00" means thirty-seven reais = 37.00, NOT 3700)
 - "1.500,00" means one thousand five hundred = 1500.00
 - "3.000,00" means three thousand = 3000.00
-- Negative for debits/expenses, positive for credits/income
-- Examples: -37.00, 1500.00, -1376.20, 3000.00
+- Negative for debits/expenses (Pix Enviado, Compra, Pagamento, Transferência enviada)
+- Positive for credits/income (Pix Recebido, Transferência recebida, Salário, Crédito, Depósito)
+- IMPORTANT: "Pix-Envio devolvido" or "devolvido" or "devolução" or "estorno" means money RETURNED to the account = POSITIVE value
+- "BB Rende Fácil" when it's a credit/application return = check context (debit if investing, credit if redeeming)
+- Examples: -37.00, 1500.00, -1376.20, 3000.00, 147.00 (devolvido)
 - NEVER multiply values by 100. The values in the statement are already in reais.
 - Ignore "Saldo do dia" or balance lines - only extract actual transactions.
 
