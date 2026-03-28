@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import AppSidebar from '@/components/AppSidebar';
-import InitialOnboardingDialog from '@/components/onboarding/InitialOnboardingDialog';
+
 import { Sparkles, Menu } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
