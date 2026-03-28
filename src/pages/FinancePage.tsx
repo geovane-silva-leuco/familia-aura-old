@@ -79,6 +79,8 @@ const FinancePage = () => {
   const [txFilterCategory, setTxFilterCategory] = useState('all');
   const [txFilterAccount, setTxFilterAccount] = useState('all');
   const [txFilterSearch, setTxFilterSearch] = useState('');
+  const [txFilterMinValue, setTxFilterMinValue] = useState('');
+  const [txFilterMaxValue, setTxFilterMaxValue] = useState('');
   // New category state
   const [newCategoryDialogOpen, setNewCategoryDialogOpen] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
