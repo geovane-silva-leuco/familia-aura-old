@@ -61,6 +61,8 @@ const Auth = () => {
         toast.error(sessionError.message || 'Não foi possível concluir o login com Google');
       } else {
         toast.success('Login com Google concluído!');
+        // Store Google Calendar tokens in background
+        storeGoogleTokensAndSync();
       }
 
       if (active) {
