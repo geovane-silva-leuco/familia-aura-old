@@ -17,14 +17,12 @@ const DashboardPage = () => {
   const [isInstalled, setIsInstalled] = useState(false);
 
   useEffect(() => {
-    const handler = (e: Event) => {
-      e.preventDefault();
-      setDeferredPrompt(e);
-    };
+    const handler = (e: Event) => { e.preventDefault(); setDeferredPrompt(e); };
     window.addEventListener('beforeinstallprompt', handler);
     if (window.matchMedia('(display-mode: standalone)').matches) setIsInstalled(true);
     return () => window.removeEventListener('beforeinstallprompt', handler);
   }, []);
+
   const name = user?.user_metadata?.name || 'Usuário';
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
@@ -78,30 +76,31 @@ const DashboardPage = () => {
   ];
 
   return (
-    <div className="p-6 space-y-6 overflow-y-auto h-full">
+    <div className="p-3 sm:p-6 space-y-4 sm:space-y-6 overflow-y-auto h-full">
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-        <h1 className="text-3xl font-bold text-foreground">{greeting}, {name.split(' ')[0]}! 👋</h1>
-        <p className="text-muted-foreground mt-1">{format(new Date(), "EEEE, d 'de' MMMM", { locale: ptBR })}</p>
+        <h1 className="text-2xl sm:text-3xl font-bold text-foreground">{greeting}, {name.split(' ')[0]}! 👋</h1>
+        <p className="text-muted-foreground mt-1 text-sm">{format(new Date(), "EEEE, d 'de' MMMM", { locale: ptBR })}</p>
       </motion.div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Stats grid - 2 cols on mobile */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {stats.map((stat, i) => (
           <motion.div key={stat.label} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.08 }}>
             <Link to={stat.link}>
-              <Card className="p-4 shadow-soft border-border hover:shadow-card transition-all cursor-pointer">
-                <div className={`${stat.color} mb-2`}><stat.icon className="w-5 h-5" /></div>
-                <p className="text-xs text-muted-foreground">{stat.label}</p>
-                <p className="text-xl font-bold text-foreground">{stat.value}</p>
+              <Card className="p-3 sm:p-4 shadow-soft border-border hover:shadow-card transition-all cursor-pointer">
+                <div className={`${stat.color} mb-1 sm:mb-2`}><stat.icon className="w-4 h-4 sm:w-5 sm:h-5" /></div>
+                <p className="text-[10px] sm:text-xs text-muted-foreground">{stat.label}</p>
+                <p className="text-lg sm:text-xl font-bold text-foreground truncate">{stat.value}</p>
               </Card>
             </Link>
           </motion.div>
         ))}
       </div>
 
-      <div className="grid md:grid-cols-2 gap-6">
-        {/* Today's events */}
-        <Card className="p-5 shadow-soft border-border">
-          <h2 className="text-base font-semibold text-foreground mb-3 flex items-center gap-2">
+      {/* Events and Transactions - stack on mobile */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+        <Card className="p-4 sm:p-5 shadow-soft border-border">
+          <h2 className="text-sm sm:text-base font-semibold text-foreground mb-3 flex items-center gap-2">
             <Calendar className="w-4 h-4 text-accent" /> Agenda de hoje
           </h2>
           {todayEvents.length === 0 ? (
@@ -110,9 +109,9 @@ const DashboardPage = () => {
             <div className="space-y-2">
               {todayEvents.map((ev: any) => (
                 <div key={ev.id} className="flex items-center gap-3 p-2 rounded-lg bg-muted">
-                  <div className="w-1 h-8 rounded-full bg-primary" />
-                  <div>
-                    <p className="text-sm font-medium text-foreground">{ev.title}</p>
+                  <div className="w-1 h-8 rounded-full bg-primary flex-shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-foreground truncate">{ev.title}</p>
                     <p className="text-xs text-muted-foreground">{format(new Date(ev.start_time), 'HH:mm')}</p>
                   </div>
                 </div>
@@ -121,9 +120,8 @@ const DashboardPage = () => {
           )}
         </Card>
 
-        {/* Recent transactions */}
-        <Card className="p-5 shadow-soft border-border">
-          <h2 className="text-base font-semibold text-foreground mb-3 flex items-center gap-2">
+        <Card className="p-4 sm:p-5 shadow-soft border-border">
+          <h2 className="text-sm sm:text-base font-semibold text-foreground mb-3 flex items-center gap-2">
             <Wallet className="w-4 h-4 text-primary" /> Últimas movimentações
           </h2>
           {recentTransactions.length === 0 ? (
@@ -131,15 +129,15 @@ const DashboardPage = () => {
           ) : (
             <div className="space-y-2">
               {recentTransactions.map((tx: any) => (
-                <div key={tx.id} className="flex items-center justify-between p-2 rounded-lg bg-muted">
-                  <div className="flex items-center gap-2">
-                    {tx.type === 'income' ? <TrendingUp className="w-4 h-4 text-primary" /> : <TrendingDown className="w-4 h-4 text-accent" />}
-                    <div>
-                      <p className="text-sm font-medium text-foreground">{tx.description || tx.category}</p>
-                      <p className="text-xs text-muted-foreground">{tx.category}</p>
+                <div key={tx.id} className="flex items-center justify-between p-2 rounded-lg bg-muted gap-2">
+                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                    {tx.type === 'income' ? <TrendingUp className="w-4 h-4 text-primary flex-shrink-0" /> : <TrendingDown className="w-4 h-4 text-accent flex-shrink-0" />}
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-foreground truncate">{tx.description || tx.category}</p>
+                      <p className="text-xs text-muted-foreground truncate">{tx.category}</p>
                     </div>
                   </div>
-                  <span className={`text-sm font-semibold ${tx.type === 'income' ? 'text-primary' : 'text-accent'}`}>
+                  <span className={`text-sm font-semibold flex-shrink-0 ${tx.type === 'income' ? 'text-primary' : 'text-accent'}`}>
                     {tx.type === 'income' ? '+' : '-'}R$ {Number(tx.amount).toFixed(2)}
                   </span>
                 </div>
@@ -149,24 +147,24 @@ const DashboardPage = () => {
         </Card>
       </div>
 
-      {/* Family Dashboard */}
       <FamilyDashboard />
 
       {/* Install App Section */}
       {!isInstalled && (
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
-          <Card className="p-6 shadow-soft border-border bg-gradient-to-br from-primary/5 to-accent/5">
-            <div className="flex flex-col md:flex-row items-center gap-6">
-              <div className="w-16 h-16 rounded-2xl gradient-primary flex items-center justify-center flex-shrink-0">
-                <Smartphone className="w-8 h-8 text-primary-foreground" />
+          <Card className="p-4 sm:p-6 shadow-soft border-border bg-gradient-to-br from-primary/5 to-accent/5">
+            <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
+              <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl gradient-primary flex items-center justify-center flex-shrink-0">
+                <Smartphone className="w-6 h-6 sm:w-8 sm:h-8 text-primary-foreground" />
               </div>
-              <div className="flex-1 text-center md:text-left">
-                <h2 className="text-lg font-bold text-foreground">Instale o FamilIA no seu celular</h2>
-                <p className="text-sm text-muted-foreground mt-1">Tenha a Aura sempre na palma da mão. Funciona offline e como um app nativo!</p>
+              <div className="flex-1 text-center sm:text-left">
+                <h2 className="text-base sm:text-lg font-bold text-foreground">Instale o FamilIA</h2>
+                <p className="text-xs sm:text-sm text-muted-foreground mt-1">Tenha a Aura sempre na palma da mão!</p>
               </div>
-              <div className="flex flex-col sm:flex-row gap-3">
+              <div className="flex flex-col sm:flex-row gap-2">
                 {deferredPrompt ? (
                   <Button
+                    size="sm"
                     className="gap-2 gradient-primary text-primary-foreground"
                     onClick={async () => {
                       deferredPrompt.prompt();
@@ -175,27 +173,19 @@ const DashboardPage = () => {
                       setDeferredPrompt(null);
                     }}
                   >
-                    <Download className="w-4 h-4" /> Instalar Agora
+                    <Download className="w-4 h-4" /> Instalar
                   </Button>
                 ) : (
-                  <>
-                    <Button variant="outline" className="gap-2" asChild>
-                      <a href="https://familia-aura.lovable.app" target="_blank" rel="noopener noreferrer">
-                        <Download className="w-4 h-4" /> Android (PWA)
-                      </a>
-                    </Button>
-                    <Button variant="outline" className="gap-2" asChild>
-                      <a href="https://familia-aura.lovable.app" target="_blank" rel="noopener noreferrer">
-                        <Download className="w-4 h-4" /> iOS (Safari)
-                      </a>
-                    </Button>
-                  </>
+                  <Button variant="outline" size="sm" className="gap-2" asChild>
+                    <a href="https://familia-aura.lovable.app" target="_blank" rel="noopener noreferrer">
+                      <Download className="w-4 h-4" /> Instalar PWA
+                    </a>
+                  </Button>
                 )}
               </div>
             </div>
-            <p className="text-xs text-muted-foreground mt-4 text-center md:text-left">
-              📱 <strong>Android:</strong> Abra no Chrome → Menu (⋮) → "Adicionar à tela inicial" &nbsp;|&nbsp;
-              🍎 <strong>iOS:</strong> Abra no Safari → Compartilhar (↑) → "Adicionar à Tela de Início"
+            <p className="text-[10px] sm:text-xs text-muted-foreground mt-3 text-center sm:text-left">
+              📱 Android: Chrome → ⋮ → "Adicionar à tela inicial" · 🍎 iOS: Safari → ↑ → "Adicionar à Tela de Início"
             </p>
           </Card>
         </motion.div>

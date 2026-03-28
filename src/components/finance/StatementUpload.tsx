@@ -1,0 +1,200 @@
+import { useState, useRef } from 'react';
+import { Upload, FileText, Loader2, CheckCircle, AlertCircle } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+import { useQueryClient } from '@tanstack/react-query';
+import * as XLSX from 'xlsx';
+
+interface UploadResult {
+  bankName: string;
+  totalInFile: number;
+  inserted: number;
+  duplicatesSkipped: number;
+  categorized: number;
+  uncategorized: number;
+}
+
+export const StatementUpload = () => {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [open, setOpen] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [bankName, setBankName] = useState('');
+  const [result, setResult] = useState<UploadResult | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+
+  const readFileAsCSV = async (file: File): Promise<string> => {
+    const ext = file.name.split('.').pop()?.toLowerCase();
+
+    if (ext === 'csv') {
+      return await file.text();
+    }
+
+    if (ext === 'xlsx' || ext === 'xls') {
+      const buffer = await file.arrayBuffer();
+      const workbook = XLSX.read(buffer, { type: 'array' });
+      const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+      return XLSX.utils.sheet_to_csv(firstSheet, { FS: ';' });
+    }
+
+    throw new Error('Formato não suportado. Use CSV, XLS ou XLSX.');
+  };
+
+  const handleUpload = async () => {
+    if (!selectedFile || !user) return;
+    setUploading(true);
+    setResult(null);
+
+    try {
+      const fileContent = await readFileAsCSV(selectedFile);
+
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error('Sessão expirada');
+
+      const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID;
+      const res = await fetch(
+        `https://${projectId}.supabase.co/functions/v1/process-statement`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${session.access_token}`,
+          },
+          body: JSON.stringify({
+            fileContent,
+            fileName: selectedFile.name,
+            accountName: bankName || undefined,
+          }),
+        }
+      );
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Erro ao processar');
+
+      setResult(data);
+      queryClient.invalidateQueries({ queryKey: ['accounts'] });
+      queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['activity_logs'] });
+      toast.success(`${data.inserted} lançamentos importados!`);
+    } catch (err: any) {
+      toast.error(err.message);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const reset = () => {
+    setSelectedFile(null);
+    setBankName('');
+    setResult(null);
+    if (fileRef.current) fileRef.current.value = '';
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) reset(); }}>
+      <DialogTrigger asChild>
+        <Button variant="outline" className="gap-2 rounded-xl" size="sm">
+          <Upload className="w-4 h-4" /> Importar extrato
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <FileText className="w-5 h-5 text-primary" /> Importar extrato bancário
+          </DialogTitle>
+        </DialogHeader>
+
+        {result ? (
+          <div className="space-y-4 mt-4">
+            <div className="flex items-center gap-3 p-4 rounded-xl bg-primary/10">
+              <CheckCircle className="w-8 h-8 text-primary flex-shrink-0" />
+              <div>
+                <p className="font-semibold text-foreground">Importação concluída!</p>
+                <p className="text-sm text-muted-foreground">Banco: {result.bankName}</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <Card className="p-3 text-center">
+                <p className="text-2xl font-bold text-foreground">{result.totalInFile}</p>
+                <p className="text-xs text-muted-foreground">Total no arquivo</p>
+              </Card>
+              <Card className="p-3 text-center">
+                <p className="text-2xl font-bold text-primary">{result.inserted}</p>
+                <p className="text-xs text-muted-foreground">Novos importados</p>
+              </Card>
+              <Card className="p-3 text-center">
+                <p className="text-2xl font-bold text-muted-foreground">{result.duplicatesSkipped}</p>
+                <p className="text-xs text-muted-foreground">Duplicados ignorados</p>
+              </Card>
+              <Card className="p-3 text-center">
+                <p className="text-2xl font-bold text-accent">{result.uncategorized}</p>
+                <p className="text-xs text-muted-foreground">Sem categoria</p>
+              </Card>
+            </div>
+
+            {result.uncategorized > 0 && (
+              <div className="flex items-start gap-2 p-3 rounded-lg bg-accent/10 text-sm">
+                <AlertCircle className="w-4 h-4 text-accent mt-0.5 flex-shrink-0" />
+                <p className="text-muted-foreground">
+                  {result.uncategorized} lançamentos ficaram sem categoria. Você pode classificar manualmente nos lançamentos ou pedir à Aura.
+                </p>
+              </div>
+            )}
+
+            <Button onClick={() => { reset(); setOpen(false); }} className="w-full">Fechar</Button>
+          </div>
+        ) : (
+          <div className="space-y-4 mt-4">
+            <div>
+              <Label>Arquivo do extrato</Label>
+              <Input
+                ref={fileRef}
+                type="file"
+                accept=".csv,.xls,.xlsx"
+                className="mt-1"
+                onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
+              />
+              <p className="text-xs text-muted-foreground mt-1">Formatos: CSV, XLS, XLSX</p>
+            </div>
+
+            <div>
+              <Label>Nome do banco (opcional)</Label>
+              <Input
+                value={bankName}
+                onChange={(e) => setBankName(e.target.value)}
+                placeholder="Ex: Nubank, Itaú (ou será deduzido do arquivo)"
+                className="mt-1"
+              />
+            </div>
+
+            <div className="p-3 rounded-lg bg-muted text-xs text-muted-foreground space-y-1">
+              <p>✅ Lançamentos duplicados serão ignorados automaticamente</p>
+              <p>✅ Se o banco não existir, será criado</p>
+              <p>✅ Categorias serão deduzidas quando possível</p>
+            </div>
+
+            <Button
+              onClick={handleUpload}
+              disabled={!selectedFile || uploading}
+              className="w-full gradient-primary text-primary-foreground"
+            >
+              {uploading ? (
+                <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Processando...</>
+              ) : (
+                <><Upload className="w-4 h-4 mr-2" /> Importar extrato</>
+              )}
+            </Button>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+};
