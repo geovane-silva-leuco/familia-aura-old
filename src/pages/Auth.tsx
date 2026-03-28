@@ -118,8 +118,10 @@ const Auth = () => {
       const result = await lovable.auth.signInWithOAuth('google', {
         redirect_uri: `${window.location.origin}/auth`,
         extraParams: {
-          prompt: 'select_account',
+          prompt: 'consent',
+          access_type: 'offline',
           hl: navigator.language || 'pt-BR',
+          scope: 'openid email profile https://www.googleapis.com/auth/calendar.events',
         },
       });
 
@@ -128,7 +130,6 @@ const Auth = () => {
         toast.error(result.error.message || 'Erro ao conectar com Google');
         setGoogleLoading(false);
       }
-      // If redirected, the page will reload - don't setGoogleLoading(false)
     } catch (err: any) {
       console.error('[Auth] Google OAuth exception:', err);
       toast.error('Erro ao conectar com Google');
