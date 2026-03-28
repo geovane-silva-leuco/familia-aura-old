@@ -30,21 +30,29 @@ export const StatementUpload = () => {
   const [result, setResult] = useState<UploadResult | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
-  const readFileAsCSV = async (file: File): Promise<string> => {
+  const readFileContent = async (file: File): Promise<{ content: string; isPdf: boolean }> => {
     const ext = file.name.split('.').pop()?.toLowerCase();
 
     if (ext === 'csv') {
-      return await file.text();
+      return { content: await file.text(), isPdf: false };
     }
 
     if (ext === 'xlsx' || ext === 'xls') {
       const buffer = await file.arrayBuffer();
       const workbook = XLSX.read(buffer, { type: 'array' });
       const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-      return XLSX.utils.sheet_to_csv(firstSheet, { FS: ';' });
+      return { content: XLSX.utils.sheet_to_csv(firstSheet, { FS: ';' }), isPdf: false };
     }
 
-    throw new Error('Formato não suportado. Use CSV, XLS ou XLSX.');
+    if (ext === 'pdf') {
+      const buffer = await file.arrayBuffer();
+      const base64 = btoa(
+        new Uint8Array(buffer).reduce((data, byte) => data + String.fromCharCode(byte), '')
+      );
+      return { content: base64, isPdf: true };
+    }
+
+    throw new Error('Formato não suportado. Use PDF, CSV, XLS ou XLSX.');
   };
 
   const handleUpload = async () => {
@@ -53,7 +61,7 @@ export const StatementUpload = () => {
     setResult(null);
 
     try {
-      const fileContent = await readFileAsCSV(selectedFile);
+      const { content: fileContent, isPdf } = await readFileContent(selectedFile);
 
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) throw new Error('Sessão expirada');
@@ -71,6 +79,7 @@ export const StatementUpload = () => {
             fileContent,
             fileName: selectedFile.name,
             accountName: bankName || undefined,
+            isPdf,
           }),
         }
       );
@@ -158,11 +167,11 @@ export const StatementUpload = () => {
               <Input
                 ref={fileRef}
                 type="file"
-                accept=".csv,.xls,.xlsx"
+                accept=".csv,.xls,.xlsx,.pdf"
                 className="mt-1"
                 onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
               />
-              <p className="text-xs text-muted-foreground mt-1">Formatos: CSV, XLS, XLSX</p>
+              <p className="text-xs text-muted-foreground mt-1">Formatos: PDF, CSV, XLS, XLSX</p>
             </div>
 
             <div>
