@@ -61,7 +61,7 @@ export const StatementUpload = () => {
     setResult(null);
 
     try {
-      const fileContent = await readFileAsCSV(selectedFile);
+      const { content: fileContent, isPdf } = await readFileContent(selectedFile);
 
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) throw new Error('Sessão expirada');
