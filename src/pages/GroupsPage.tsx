@@ -67,6 +67,7 @@ const GroupsPage = () => {
           role: 'admin' as any,
         });
         if (mErr) throw mErr;
+        await logActivity(user.id, 'create', 'group', group.id, { name: groupName, type: groupType });
       }
     },
     onSuccess: () => {
