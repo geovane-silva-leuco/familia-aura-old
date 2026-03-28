@@ -136,10 +136,17 @@ const SettingsPage = () => {
 
       if (profileRes.data) {
         const p = profileRes.data as any;
+        // Convert YYYY-MM-DD from DB to DD/MM/YYYY for display
+        let displayDate = '';
+        if (p.birth_date) {
+          const parts = p.birth_date.split('-');
+          if (parts.length === 3) displayDate = `${parts[2]}/${parts[1]}/${parts[0]}`;
+          else displayDate = p.birth_date;
+        }
         setProfile({
           name: p.name || '',
           last_name: p.last_name || '',
-          birth_date: p.birth_date || '',
+          birth_date: displayDate,
           marital_status: p.marital_status || '',
           phone: p.phone || '',
         });
@@ -160,15 +167,25 @@ const SettingsPage = () => {
   // Profile save
   const saveProfile = async () => {
     setSaving(true);
+    // Convert DD/MM/YYYY to YYYY-MM-DD for DB
+    let dbDate: string | null = null;
+    if (profile.birth_date) {
+      const parts = profile.birth_date.split('/');
+      if (parts.length === 3 && parts[0].length === 2 && parts[2].length === 4) {
+        dbDate = `${parts[2]}-${parts[1]}-${parts[0]}`;
+      } else if (/^\d{4}-\d{2}-\d{2}$/.test(profile.birth_date)) {
+        dbDate = profile.birth_date;
+      }
+    }
     const { error } = await supabase.from('profiles').update({
       name: profile.name,
       last_name: profile.last_name,
-      birth_date: profile.birth_date || null,
+      birth_date: dbDate,
       marital_status: profile.marital_status,
       phone: profile.phone,
     } as any).eq('user_id', user!.id);
     setSaving(false);
-    if (error) { toast.error('Erro ao salvar perfil'); return; }
+    if (error) { toast.error('Erro ao salvar perfil: ' + error.message); console.error('Profile save error:', error); return; }
     await logActivity(user!.id, 'update', 'profile', null, { name: profile.name, phone: profile.phone });
     toast.success('Perfil atualizado!');
   };
