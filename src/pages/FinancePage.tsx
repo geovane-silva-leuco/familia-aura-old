@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { format } from 'date-fns';
-import { Building2, CreditCard, Edit2, MessageCircle, PiggyBank, Plus, Sparkles, Wallet, X, Tag, Upload } from 'lucide-react';
+import { Building2, CreditCard, Edit2, MessageCircle, PiggyBank, Plus, Sparkles, Wallet, X, Tag, Upload, Landmark } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
 import { toast } from 'sonner';
@@ -37,10 +37,10 @@ const accountIcons: Record<string, any> = {
   wallet: Wallet,
 };
 
-const CATEGORY_OPTIONS = [
+const DEFAULT_CATEGORIES = [
   'alimentação', 'transporte', 'moradia', 'saúde', 'educação',
   'streaming', 'combustível', 'utilidades', 'lazer', 'vestuário',
-  'transferência', 'salário', 'investimento', 'outros',
+  'transferência', 'salário', 'investimento', 'empréstimo', 'outros',
 ];
 
 const FinancePage = () => {
@@ -74,6 +74,36 @@ const FinancePage = () => {
   const [editTxAmount, setEditTxAmount] = useState('');
   const [editTxDescription, setEditTxDescription] = useState('');
 
+  // New category state
+  const [newCategoryDialogOpen, setNewCategoryDialogOpen] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [newCategoryContext, setNewCategoryContext] = useState<'filter' | 'editTx'>('editTx');
+
+  // Loan state
+  const [loanDialogOpen, setLoanDialogOpen] = useState(false);
+  const [loanDescription, setLoanDescription] = useState('');
+  const [loanTotalAmount, setLoanTotalAmount] = useState('');
+  const [loanInterestRate, setLoanInterestRate] = useState('');
+  const [loanAccountId, setLoanAccountId] = useState('none');
+
+  // Custom categories query
+  const { data: customCategories = [] } = useQuery({
+    queryKey: ['custom_categories', user?.id],
+    queryFn: async () => {
+      const { data } = await supabase.from('custom_categories').select('name').eq('user_id', user!.id).order('name');
+      return (data || []).map((c: any) => c.name as string);
+    },
+    enabled: !!user,
+  });
+
+  const allCategories = useMemo(() => {
+    const merged = [...DEFAULT_CATEGORIES];
+    customCategories.forEach(c => {
+      if (!merged.includes(c.toLowerCase())) merged.splice(merged.length - 1, 0, c.toLowerCase());
+    });
+    return merged;
+  }, [customCategories]);
+
   const { data: accounts = [] } = useQuery({
     queryKey: ['accounts', user?.id],
     queryFn: async () => {
@@ -105,6 +135,16 @@ const FinancePage = () => {
         .limit(1000);
       if (error) throw error;
       return (data || []) as TransactionRecord[];
+    },
+    enabled: !!user,
+  });
+
+  // Loans query
+  const { data: loans = [] } = useQuery({
+    queryKey: ['loans', user?.id],
+    queryFn: async () => {
+      const { data } = await supabase.from('loans').select('*').eq('user_id', user!.id).eq('is_active', true).order('created_at', { ascending: false });
+      return data || [];
     },
     enabled: !!user,
   });
@@ -183,6 +223,8 @@ const FinancePage = () => {
         updates.amount = parseFloat(editTxAmount);
         if (isNaN(updates.amount) || updates.amount <= 0) throw new Error('Valor inválido');
       }
+
+      // Handle loan: if category is empréstimo, show loan dialog
       const { error } = await supabase.from('transactions').update(updates).eq('id', editingTx.id);
       if (error) throw error;
       await logActivity(user.id, 'update', 'transaction', editingTx.id, updates);
@@ -193,6 +235,11 @@ const FinancePage = () => {
       setEditTxDialogOpen(false);
       setEditingTx(null);
       toast.success('Lançamento atualizado!');
+
+      // If category was empréstimo, prompt loan dialog
+      if (editTxCategory === 'empréstimo') {
+        setLoanDialogOpen(true);
+      }
     },
   });
 
@@ -203,6 +250,56 @@ const FinancePage = () => {
     setEditTxDescription(tx.description || '');
     setEditTxDialogOpen(true);
   };
+
+  const createCustomCategory = useMutation({
+    mutationFn: async () => {
+      if (!user || !newCategoryName.trim()) return;
+      const name = newCategoryName.trim().toLowerCase();
+      const { error } = await supabase.from('custom_categories').insert({ user_id: user.id, name } as any);
+      if (error) {
+        if (error.code === '23505') throw new Error('Categoria já existe.');
+        throw error;
+      }
+      return name;
+    },
+    onSuccess: (name) => {
+      queryClient.invalidateQueries({ queryKey: ['custom_categories'] });
+      toast.success(`Categoria "${name}" criada!`);
+      if (newCategoryContext === 'editTx' && name) {
+        setEditTxCategory(name);
+      }
+      setNewCategoryName('');
+      setNewCategoryDialogOpen(false);
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+
+  const createLoan = useMutation({
+    mutationFn: async () => {
+      if (!user || !loanDescription.trim() || !loanTotalAmount) return;
+      const totalAmount = parseFloat(loanTotalAmount);
+      if (isNaN(totalAmount) || totalAmount <= 0) throw new Error('Valor total inválido');
+      const interestRate = parseFloat(loanInterestRate) || 0;
+      const { error } = await supabase.from('loans').insert({
+        user_id: user.id,
+        description: loanDescription.trim(),
+        total_amount: totalAmount,
+        interest_rate: interestRate,
+        account_id: loanAccountId === 'none' ? null : loanAccountId,
+      } as any);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['loans'] });
+      toast.success('Empréstimo registrado!');
+      setLoanDialogOpen(false);
+      setLoanDescription('');
+      setLoanTotalAmount('');
+      setLoanInterestRate('');
+      setLoanAccountId('none');
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
 
   const deleteAccount = useMutation({
     mutationFn: async (id: string) => {
@@ -235,6 +332,21 @@ const FinancePage = () => {
   );
 
   const uncategorizedTxs = transactions.filter(t => !t.category);
+
+  // Loan summary for dashboard
+  const loanSummary = useMemo(() => {
+    const totalOwed = loans.reduce((s: number, l: any) => s + Number(l.total_amount) - Number(l.paid_amount), 0);
+    const totalPaid = loans.reduce((s: number, l: any) => s + Number(l.paid_amount), 0);
+    const totalInterest = loans.reduce((s: number, l: any) => {
+      const rate = Number(l.interest_rate) / 100;
+      return s + (Number(l.total_amount) * rate);
+    }, 0);
+    return { totalOwed, totalPaid, totalInterest, count: loans.length };
+  }, [loans]);
+
+  // Calculate paid amount for loans from transactions with category 'empréstimo'
+  const loanTransactions = transactions.filter(t => t.category === 'empréstimo' && t.type === 'expense');
+  const totalLoanPayments = loanTransactions.reduce((s, t) => s + Number(t.amount), 0);
 
   return (
     <div className="relative h-full overflow-hidden bg-background">
@@ -286,12 +398,13 @@ const FinancePage = () => {
                 </div>
               </div>
 
-              {/* Tabs: Dashboard / Contas / Lançamentos */}
+              {/* Tabs: Dashboard / Contas / Lançamentos / Empréstimos */}
               <Tabs value={activeTab} onValueChange={setActiveTab}>
-                <TabsList className="grid w-full grid-cols-3 max-w-md">
+                <TabsList className="grid w-full grid-cols-4 max-w-lg">
                   <TabsTrigger value="dashboard" className="text-xs sm:text-sm">Dashboard</TabsTrigger>
                   <TabsTrigger value="accounts" className="text-xs sm:text-sm">Contas</TabsTrigger>
                   <TabsTrigger value="transactions" className="text-xs sm:text-sm">Lançamentos</TabsTrigger>
+                  <TabsTrigger value="loans" className="text-xs sm:text-sm">Empréstimos</TabsTrigger>
                 </TabsList>
 
                 {/* Dashboard Tab */}
@@ -337,6 +450,34 @@ const FinancePage = () => {
                       </Select>
                     </div>
                   </div>
+
+                  {/* Loan summary card in dashboard */}
+                  {loanSummary.count > 0 && (
+                    <Card className="rounded-2xl border border-border/70 bg-card/95 p-4 shadow-soft">
+                      <div className="flex items-center gap-2 mb-3">
+                        <Landmark className="h-4 w-4 text-finance-neutral" />
+                        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-muted-foreground">Empréstimos ativos</p>
+                      </div>
+                      <div className="grid gap-3 grid-cols-2 md:grid-cols-4">
+                        <div>
+                          <p className="text-xs text-muted-foreground">Total a pagar</p>
+                          <p className="text-lg font-extrabold text-finance-negative">{formatCurrency(loanSummary.totalOwed)}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-muted-foreground">Já pago (lançamentos)</p>
+                          <p className="text-lg font-extrabold text-finance-positive">{formatCurrency(totalLoanPayments)}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-muted-foreground">Juros estimados</p>
+                          <p className="text-lg font-extrabold text-accent">{formatCurrency(loanSummary.totalInterest)}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-muted-foreground">Empréstimos</p>
+                          <p className="text-lg font-extrabold text-foreground">{loanSummary.count}</p>
+                        </div>
+                      </div>
+                    </Card>
+                  )}
 
                   {/* Mode toggle + summary */}
                   <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
@@ -533,10 +674,25 @@ const FinancePage = () => {
                             <Select onValueChange={setEditTxCategory} value={editTxCategory}>
                               <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
                               <SelectContent>
-                                {CATEGORY_OPTIONS.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                                {allCategories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
                               </SelectContent>
                             </Select>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="gap-1 text-xs mt-1"
+                              onClick={() => { setNewCategoryContext('editTx'); setNewCategoryDialogOpen(true); }}
+                            >
+                              <Plus className="h-3 w-3" /> Criar categoria
+                            </Button>
                           </div>
+                          {editTxCategory === 'empréstimo' && (
+                            <div className="p-3 rounded-xl bg-accent/10 text-xs text-muted-foreground">
+                              <Landmark className="h-3.5 w-3.5 inline mr-1 text-accent" />
+                              Ao salvar, será solicitado o registro do empréstimo com valor total e juros.
+                            </div>
+                          )}
                           <div className="space-y-2">
                             <Label>Valor (R$)</Label>
                             {((editingTx as any).source === 'import' || (editingTx as any).source === 'upload') ? (
@@ -556,11 +712,140 @@ const FinancePage = () => {
                     </DialogContent>
                   </Dialog>
                 </TabsContent>
+
+                {/* Loans Tab */}
+                <TabsContent value="loans" className="mt-4 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-lg font-bold text-foreground">Empréstimos</h2>
+                    <Button size="sm" className="gap-1 gradient-primary text-primary-foreground" onClick={() => setLoanDialogOpen(true)}>
+                      <Plus className="h-4 w-4" /> Novo empréstimo
+                    </Button>
+                  </div>
+
+                  {/* Loan summary */}
+                  {loanSummary.count > 0 && (
+                    <div className="grid gap-3 grid-cols-2 md:grid-cols-3">
+                      <Card className="rounded-2xl border border-border/70 bg-card/95 p-4 shadow-soft">
+                        <p className="text-xs text-muted-foreground">Saldo devedor total</p>
+                        <p className="text-2xl font-extrabold text-finance-negative">{formatCurrency(loanSummary.totalOwed)}</p>
+                      </Card>
+                      <Card className="rounded-2xl border border-border/70 bg-card/95 p-4 shadow-soft">
+                        <p className="text-xs text-muted-foreground">Pago (lançamentos)</p>
+                        <p className="text-2xl font-extrabold text-finance-positive">{formatCurrency(totalLoanPayments)}</p>
+                      </Card>
+                      <Card className="rounded-2xl border border-border/70 bg-card/95 p-4 shadow-soft">
+                        <p className="text-xs text-muted-foreground">Juros estimados</p>
+                        <p className="text-2xl font-extrabold text-accent">{formatCurrency(loanSummary.totalInterest)}</p>
+                      </Card>
+                    </div>
+                  )}
+
+                  {/* Loan list */}
+                  {loans.length === 0 ? (
+                    <Card className="p-8 text-center border-dashed">
+                      <Landmark className="w-10 h-10 mx-auto text-muted-foreground mb-3" />
+                      <p className="text-muted-foreground">Nenhum empréstimo registrado.</p>
+                    </Card>
+                  ) : (
+                    <div className="space-y-3">
+                      {loans.map((loan: any) => {
+                        const remaining = Number(loan.total_amount) - Number(loan.paid_amount);
+                        const interest = Number(loan.total_amount) * (Number(loan.interest_rate) / 100);
+                        const pct = Number(loan.total_amount) > 0 ? (Number(loan.paid_amount) / Number(loan.total_amount)) * 100 : 0;
+                        return (
+                          <Card key={loan.id} className="rounded-2xl border border-border/70 bg-card/95 p-4 shadow-soft">
+                            <div className="flex items-center justify-between mb-2">
+                              <div>
+                                <p className="font-semibold text-foreground">{loan.description}</p>
+                                <p className="text-xs text-muted-foreground">
+                                  Juros: {Number(loan.interest_rate).toFixed(1)}% · Criado em {format(new Date(loan.created_at), 'dd/MM/yyyy')}
+                                </p>
+                              </div>
+                              <span className="text-lg font-extrabold text-finance-negative">{formatCurrency(remaining)}</span>
+                            </div>
+                            <div className="w-full h-2 rounded-full bg-muted overflow-hidden">
+                              <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${Math.min(pct, 100)}%` }} />
+                            </div>
+                            <div className="flex justify-between mt-1 text-xs text-muted-foreground">
+                              <span>Pago: {formatCurrency(Number(loan.paid_amount))}</span>
+                              <span>Total: {formatCurrency(Number(loan.total_amount))}</span>
+                              {interest > 0 && <span>Juros: {formatCurrency(interest)}</span>}
+                            </div>
+                          </Card>
+                        );
+                      })}
+                    </div>
+                  )}
+                </TabsContent>
               </Tabs>
             </div>
           </section>
         </div>
       </div>
+
+      {/* New Category Dialog */}
+      <Dialog open={newCategoryDialogOpen} onOpenChange={setNewCategoryDialogOpen}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Criar nova categoria</DialogTitle></DialogHeader>
+          <div className="mt-4 space-y-4">
+            <div className="space-y-2">
+              <Label>Nome da categoria</Label>
+              <Input
+                value={newCategoryName}
+                onChange={(e) => setNewCategoryName(e.target.value)}
+                placeholder="Ex: assinatura, pet, doação"
+                onKeyDown={(e) => e.key === 'Enter' && createCustomCategory.mutate()}
+              />
+            </div>
+            <Button
+              className="w-full gradient-primary text-primary-foreground"
+              onClick={() => createCustomCategory.mutate()}
+              disabled={!newCategoryName.trim() || createCustomCategory.isPending}
+            >
+              Criar categoria
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Loan Dialog */}
+      <Dialog open={loanDialogOpen} onOpenChange={setLoanDialogOpen}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Registrar empréstimo</DialogTitle></DialogHeader>
+          <div className="mt-4 space-y-4">
+            <div className="space-y-2">
+              <Label>Descrição</Label>
+              <Input value={loanDescription} onChange={(e) => setLoanDescription(e.target.value)} placeholder="Ex: Financiamento carro, Empréstimo pessoal" />
+            </div>
+            <div className="space-y-2">
+              <Label>Valor total a pagar (R$)</Label>
+              <Input type="number" step="0.01" value={loanTotalAmount} onChange={(e) => setLoanTotalAmount(e.target.value)} placeholder="Ex: 50000.00" />
+            </div>
+            <div className="space-y-2">
+              <Label>Taxa de juros total (%)</Label>
+              <Input type="number" step="0.1" value={loanInterestRate} onChange={(e) => setLoanInterestRate(e.target.value)} placeholder="Ex: 12.5" />
+              <p className="text-xs text-muted-foreground">Percentual de juros sobre o valor total</p>
+            </div>
+            <div className="space-y-2">
+              <Label>Conta vinculada</Label>
+              <Select onValueChange={setLoanAccountId} value={loanAccountId}>
+                <SelectTrigger><SelectValue placeholder="Nenhuma" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Nenhuma</SelectItem>
+                  {accounts.map((a) => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <Button
+              className="w-full gradient-primary text-primary-foreground"
+              onClick={() => createLoan.mutate()}
+              disabled={!loanDescription.trim() || !loanTotalAmount || createLoan.isPending}
+            >
+              Registrar empréstimo
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Aura chat FAB */}
       <AnimatePresence>
