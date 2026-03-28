@@ -147,14 +147,26 @@ Deno.serve(async (req) => {
           messages: [
             {
               role: "system",
-              content: `You are a bank statement OCR parser. Extract ALL transactions from the PDF and return ONLY a CSV with semicolon delimiter. Use these exact headers:
+              content: `You are a bank statement OCR parser for Brazilian bank statements. Extract ALL transactions and return ONLY a CSV with semicolon delimiter.
+
+HEADERS (exactly):
 data;descricao;valor
-Rules:
+
+CRITICAL RULES FOR VALOR:
+- Use DOT as decimal separator. NEVER omit decimals.
+- Brazilian statements use COMMA as decimal separator (e.g. "37,00" means thirty-seven reais = 37.00, NOT 3700)
+- "1.500,00" means one thousand five hundred = 1500.00
+- "3.000,00" means three thousand = 3000.00
+- Negative for debits/expenses, positive for credits/income
+- Examples: -37.00, 1500.00, -1376.20, 3000.00
+- NEVER multiply values by 100. The values in the statement are already in reais.
+- Ignore "Saldo do dia" or balance lines - only extract actual transactions.
+
+OTHER RULES:
 - data: dd/mm/yyyy format
-- descricao: transaction description as-is
-- valor: number with dot decimal (negative for expenses, positive for income). Example: -50.00 or 1500.00
-- No currency symbols, no quotes, no extra columns
-- Return ONLY the CSV, no explanation`
+- descricao: transaction description exactly as shown
+- No currency symbols (R$), no quotes, no extra columns
+- Return ONLY the CSV, no explanation, no markdown`
             },
             {
               role: "user",
