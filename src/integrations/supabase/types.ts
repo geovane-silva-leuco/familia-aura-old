@@ -239,6 +239,39 @@ export type Database = {
         }
         Relationships: []
       }
+      google_tokens: {
+        Row: {
+          access_token: string
+          created_at: string
+          expires_at: string | null
+          id: string
+          refresh_token: string | null
+          scopes: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          access_token: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          refresh_token?: string | null
+          scopes?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          access_token?: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          refresh_token?: string | null
+          scopes?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       group_members: {
         Row: {
           created_at: string
@@ -370,6 +403,7 @@ export type Database = {
         Row: {
           avatar_url: string | null
           birth_date: string | null
+          calendar_sync_enabled: boolean | null
           created_at: string
           id: string
           last_name: string | null
@@ -383,6 +417,7 @@ export type Database = {
         Insert: {
           avatar_url?: string | null
           birth_date?: string | null
+          calendar_sync_enabled?: boolean | null
           created_at?: string
           id?: string
           last_name?: string | null
@@ -396,6 +431,7 @@ export type Database = {
         Update: {
           avatar_url?: string | null
           birth_date?: string | null
+          calendar_sync_enabled?: boolean | null
           created_at?: string
           id?: string
           last_name?: string | null
