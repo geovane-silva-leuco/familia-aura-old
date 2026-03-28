@@ -695,7 +695,7 @@ const FinancePage = () => {
                         if (txFilterCategory !== 'all' && txFilterCategory !== 'sem_categoria' && tx.category !== txFilterCategory) return false;
                         if (txFilterAccount !== 'all' && tx.account_id !== txFilterAccount) return false;
                         if (txFilterSearch && !(tx.description || '').toLowerCase().includes(txFilterSearch.toLowerCase())) return false;
-                        const absAmount = Math.abs(tx.amount);
+                        const absAmount = Math.abs(Number(tx.amount));
                         if (txFilterMinValue && absAmount < parseFloat(txFilterMinValue)) return false;
                         if (txFilterMaxValue && absAmount > parseFloat(txFilterMaxValue)) return false;
                         return true;
