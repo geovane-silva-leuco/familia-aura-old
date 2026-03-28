@@ -144,8 +144,9 @@ const SettingsPage = () => {
       phone: profile.phone,
     } as any).eq('user_id', user!.id);
     setSaving(false);
-    if (error) toast.error('Erro ao salvar perfil');
-    else toast.success('Perfil atualizado!');
+    if (error) { toast.error('Erro ao salvar perfil'); return; }
+    await logActivity(user!.id, 'update', 'profile', null, { name: profile.name, phone: profile.phone });
+    toast.success('Perfil atualizado!');
   };
 
   // Income CRUD
