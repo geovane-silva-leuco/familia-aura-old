@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createLovableAI } from "https://esm.sh/@lovable.dev/functions@latest";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
