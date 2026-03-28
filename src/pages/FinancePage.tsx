@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { format } from 'date-fns';
-import { Building2, CreditCard, Edit2, MessageCircle, PiggyBank, Plus, Sparkles, Wallet, X, Tag, Upload, Landmark } from 'lucide-react';
+import { Building2, CreditCard, Edit2, MessageCircle, PiggyBank, Plus, Sparkles, Wallet, X, Tag, Upload, Landmark, Lock, LockOpen } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
 import { toast } from 'sonner';
@@ -73,7 +73,7 @@ const FinancePage = () => {
   const [editTxCategory, setEditTxCategory] = useState('');
   const [editTxAmount, setEditTxAmount] = useState('');
   const [editTxDescription, setEditTxDescription] = useState('');
-
+  const [editTxPrivate, setEditTxPrivate] = useState(false);
   // Transaction tab filters
   const [txFilterType, setTxFilterType] = useState('all');
   const [txFilterCategory, setTxFilterCategory] = useState('all');
@@ -223,13 +223,13 @@ const FinancePage = () => {
       const updates: any = {
         category: editTxCategory || null,
         description: editTxDescription.trim() || null,
+        is_private: editTxPrivate,
       };
       if (!isFromImport) {
         updates.amount = parseFloat(editTxAmount);
         if (isNaN(updates.amount) || updates.amount <= 0) throw new Error('Valor inválido');
       }
 
-      // Handle loan: if category is empréstimo, show loan dialog
       const { error } = await supabase.from('transactions').update(updates).eq('id', editingTx.id);
       if (error) throw error;
       await logActivity(user.id, 'update', 'transaction', editingTx.id, updates);
@@ -253,8 +253,20 @@ const FinancePage = () => {
     setEditTxCategory(tx.category || '');
     setEditTxAmount(String(tx.amount));
     setEditTxDescription(tx.description || '');
+    setEditTxPrivate((tx as any).is_private || false);
     setEditTxDialogOpen(true);
   };
+
+  const togglePrivate = useMutation({
+    mutationFn: async ({ id, isPrivate }: { id: string; isPrivate: boolean }) => {
+      const { error } = await supabase.from('transactions').update({ is_private: isPrivate } as any).eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: (_, vars) => {
+      queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      toast.success(vars.isPrivate ? 'Lançamento marcado como privado 🔒' : 'Lançamento visível para família 🔓');
+    },
+  });
 
   const createCustomCategory = useMutation({
     mutationFn: async () => {
@@ -702,9 +714,21 @@ const FinancePage = () => {
                             {tx.category && (
                               <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground">{tx.category}</span>
                             )}
+                            {(tx as any).is_private && (
+                              <span className="text-xs px-1.5 py-0.5 rounded bg-accent/10 text-accent" title="Privado">
+                                <Lock className="h-3 w-3 inline" />
+                              </span>
+                            )}
                             <span className={`font-bold whitespace-nowrap ${tx.type === 'income' ? 'text-finance-positive' : 'text-finance-negative'}`}>
                               {tx.type === 'income' ? '+' : '-'}{formatCurrency(Number(tx.amount))}
                             </span>
+                            <button
+                              onClick={() => togglePrivate.mutate({ id: tx.id, isPrivate: !(tx as any).is_private })}
+                              className={`p-1 rounded-lg hover:bg-muted transition-colors ${(tx as any).is_private ? 'text-accent' : 'text-muted-foreground hover:text-accent'}`}
+                              title={(tx as any).is_private ? 'Tornar visível para família' : 'Marcar como privado'}
+                            >
+                              {(tx as any).is_private ? <Lock className="h-3.5 w-3.5" /> : <LockOpen className="h-3.5 w-3.5" />}
+                            </button>
                             <button onClick={() => openEditTxDialog(tx)} className="text-muted-foreground hover:text-primary p-1 rounded-lg hover:bg-muted transition-colors">
                               <Edit2 className="h-3.5 w-3.5" />
                             </button>
@@ -759,6 +783,24 @@ const FinancePage = () => {
                             ) : (
                               <Input type="number" step="0.01" value={editTxAmount} onChange={(e) => setEditTxAmount(e.target.value)} />
                             )}
+                          </div>
+                          <div className="flex items-center justify-between p-3 rounded-xl border border-border/60 bg-muted/20">
+                            <div className="flex items-center gap-2">
+                              {editTxPrivate ? <Lock className="h-4 w-4 text-accent" /> : <LockOpen className="h-4 w-4 text-muted-foreground" />}
+                              <div>
+                                <p className="text-sm font-medium text-foreground">Privado</p>
+                                <p className="text-xs text-muted-foreground">Não compartilhar com a família</p>
+                              </div>
+                            </div>
+                            <Button
+                              type="button"
+                              variant={editTxPrivate ? 'default' : 'outline'}
+                              size="sm"
+                              className={editTxPrivate ? 'gradient-primary text-primary-foreground' : ''}
+                              onClick={() => setEditTxPrivate(!editTxPrivate)}
+                            >
+                              {editTxPrivate ? '🔒 Privado' : '🔓 Visível'}
+                            </Button>
                           </div>
                           <Button className="w-full gradient-primary text-primary-foreground" onClick={() => updateTransaction.mutate()}>
                             Salvar alterações
