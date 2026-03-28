@@ -177,6 +177,7 @@ const SettingsPage = () => {
   // Card CRUD
   const saveCard = async (card: CreditCardData) => {
     const payload = { user_id: user!.id, name: card.name, bank: card.bank, closing_day: card.closing_day, due_day: card.due_day, credit_limit: card.credit_limit, reward_type: card.reward_type, high_spend_alert: card.high_spend_alert, limit_proximity_alert: card.limit_proximity_alert };
+    const isNew = !card.id;
     if (card.id) {
       const { error } = await supabase.from('credit_cards' as any).update(payload as any).eq('id', card.id);
       if (error) { toast.error('Erro ao atualizar'); return; }
@@ -184,6 +185,7 @@ const SettingsPage = () => {
       const { error } = await supabase.from('credit_cards' as any).insert(payload as any);
       if (error) { toast.error('Erro ao criar'); return; }
     }
+    await logActivity(user!.id, isNew ? 'create' : 'update', 'credit_card', card.id || null, { name: card.name, bank: card.bank });
     toast.success(card.id ? 'Cartão atualizado!' : 'Cartão adicionado!');
     setEditingCard(null);
     setShowCardForm(false);
@@ -192,6 +194,7 @@ const SettingsPage = () => {
 
   const deleteCard = async (id: string) => {
     await supabase.from('credit_cards' as any).delete().eq('id', id);
+    await logActivity(user!.id, 'delete', 'credit_card', id);
     toast.success('Cartão removido');
     loadAll();
   };
@@ -205,6 +208,7 @@ const SettingsPage = () => {
     } else {
       await supabase.from('alert_preferences' as any).insert(payload as any);
     }
+    await logActivity(user!.id, 'update', 'alert_preferences', null, alerts);
     toast.success('Alertas atualizados!');
   };
 
