@@ -223,13 +223,13 @@ const FinancePage = () => {
       const updates: any = {
         category: editTxCategory || null,
         description: editTxDescription.trim() || null,
+        is_private: editTxPrivate,
       };
       if (!isFromImport) {
         updates.amount = parseFloat(editTxAmount);
         if (isNaN(updates.amount) || updates.amount <= 0) throw new Error('Valor inválido');
       }
 
-      // Handle loan: if category is empréstimo, show loan dialog
       const { error } = await supabase.from('transactions').update(updates).eq('id', editingTx.id);
       if (error) throw error;
       await logActivity(user.id, 'update', 'transaction', editingTx.id, updates);
