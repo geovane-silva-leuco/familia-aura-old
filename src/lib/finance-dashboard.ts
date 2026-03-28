@@ -79,6 +79,41 @@ type RankingRow = {
   revenue: number;
 };
 
+export type WaterfallPoint = {
+  name: string;
+  value: number;
+  fill: string;
+  start: number;
+  end: number;
+};
+
+export type HeatmapCell = {
+  day: string;
+  dayIndex: number;
+  hour: string;
+  value: number;
+};
+
+export type ParetoItem = {
+  name: string;
+  expense: number;
+  cumPct: number;
+};
+
+export type RunningTotalPoint = {
+  label: string;
+  total: number;
+};
+
+export type AdvancedKpis = {
+  burnRate: number;
+  savingsRate: number;
+  runway: number;
+  essentialRatio: number;
+  momRevenue: number;
+  momExpense: number;
+};
+
 export type FinanceDashboardData = {
   bestPeriod: SeriesPoint | null;
   categories: string[];
@@ -97,6 +132,12 @@ export type FinanceDashboardData = {
     revenue: number;
   };
   worstPeriod: SeriesPoint | null;
+  // Executive charts data
+  waterfallData: WaterfallPoint[];
+  heatmapData: HeatmapCell[];
+  paretoData: ParetoItem[];
+  runningTotalData: RunningTotalPoint[];
+  advancedKpis: AdvancedKpis;
 };
 
 const toNumber = (value: number | string | null | undefined) => Number(value ?? 0);
@@ -241,6 +282,77 @@ const buildInsights = ({
 
   return insights.slice(0, 3);
 };
+const ESSENTIAL_CATEGORIES = new Set([
+  'alimentação', 'moradia', 'saúde', 'utilidades', 'educação', 'combustível', 'transporte',
+]);
+
+const WEEKDAY_LABELS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+
+const buildWaterfall = (revenue: number, expenses: number, ranking: RankingRow[]): WaterfallPoint[] => {
+  const points: WaterfallPoint[] = [];
+  let running = 0;
+
+  points.push({ name: 'Receitas', value: revenue, fill: 'hsl(var(--finance-positive))', start: 0, end: revenue });
+  running = revenue;
+
+  const topExpenses = [...ranking].sort((a, b) => b.expense - a.expense).slice(0, 5);
+  let accounted = 0;
+  for (const cat of topExpenses) {
+    if (cat.expense <= 0) continue;
+    points.push({ name: cat.name, value: -cat.expense, fill: 'hsl(var(--finance-negative))', start: running, end: running - cat.expense });
+    running -= cat.expense;
+    accounted += cat.expense;
+  }
+
+  const other = expenses - accounted;
+  if (other > 0) {
+    points.push({ name: 'Outros', value: -other, fill: 'hsl(var(--finance-negative))', start: running, end: running - other });
+    running -= other;
+  }
+
+  points.push({ name: 'Saldo', value: running, fill: 'hsl(var(--finance-neutral))', start: 0, end: running });
+  return points;
+};
+
+const buildHeatmap = (transactions: TransactionRecord[]): HeatmapCell[] => {
+  const grid: number[][] = Array.from({ length: 7 }, () => Array(4).fill(0));
+  
+  transactions.forEach((tx) => {
+    if (tx.type !== 'expense') return;
+    const d = new Date(tx.created_at);
+    const dayIdx = d.getDay();
+    const hourBlock = Math.min(Math.floor(d.getHours() / 6), 3);
+    grid[dayIdx][hourBlock] += toNumber(tx.amount);
+  });
+
+  const hourLabels = ['00-06h', '06-12h', '12-18h', '18-24h'];
+  const cells: HeatmapCell[] = [];
+  for (let day = 0; day < 7; day++) {
+    for (let h = 0; h < 4; h++) {
+      cells.push({ day: WEEKDAY_LABELS[day], dayIndex: day, hour: hourLabels[h], value: grid[day][h] });
+    }
+  }
+  return cells;
+};
+
+const buildPareto = (ranking: RankingRow[]): ParetoItem[] => {
+  const sorted = [...ranking].filter(r => r.expense > 0).sort((a, b) => b.expense - a.expense);
+  const totalExpense = sorted.reduce((s, r) => s + r.expense, 0);
+  let cumulative = 0;
+  return sorted.map((r) => {
+    cumulative += r.expense;
+    return { name: r.name, expense: r.expense, cumPct: totalExpense > 0 ? (cumulative / totalExpense) * 100 : 0 };
+  });
+};
+
+const buildRunningTotal = (lineSeries: SeriesPoint[]): RunningTotalPoint[] => {
+  let total = 0;
+  return lineSeries.map((p) => {
+    total += p.margin;
+    return { label: p.label, total };
+  });
+};
+
 
 export const buildFinanceDashboardData = (
   accounts: AccountRecord[],
@@ -357,7 +469,7 @@ export const buildFinanceDashboardData = (
     ],
     latestTransactions: [...filteredTransactions]
       .sort((first, second) => new Date(second.created_at).getTime() - new Date(first.created_at).getTime())
-      .slice(0, 8),
+      .slice(0, 50),
     lineSeries,
     marginSeries,
     ranking,
@@ -368,5 +480,27 @@ export const buildFinanceDashboardData = (
       revenue,
     },
     worstPeriod,
+    // Executive charts
+    waterfallData: buildWaterfall(revenue, expenses, ranking),
+    heatmapData: buildHeatmap(filteredTransactions),
+    paretoData: buildPareto(ranking),
+    runningTotalData: buildRunningTotal(lineSeries),
+    advancedKpis: (() => {
+      const daysInPeriod = Math.max(differenceInCalendarDays(end, start) + 1, 1);
+      const monthlyExpense = (expenses / daysInPeriod) * 30;
+      const monthlyRevenue = (revenue / daysInPeriod) * 30;
+      const essentialExpense = filteredTransactions
+        .filter(t => t.type === 'expense' && ESSENTIAL_CATEGORIES.has(t.category || ''))
+        .reduce((s, t) => s + toNumber(t.amount), 0);
+
+      return {
+        burnRate: monthlyExpense,
+        savingsRate: monthlyRevenue > 0 ? ((monthlyRevenue - monthlyExpense) / monthlyRevenue) * 100 : 0,
+        runway: monthlyExpense > 0 ? balance / monthlyExpense : 999,
+        essentialRatio: expenses > 0 ? (essentialExpense / expenses) * 100 : 0,
+        momRevenue: calculateChange(revenue, previousRevenue),
+        momExpense: calculateChange(expenses, previousExpenses),
+      };
+    })(),
   };
 };

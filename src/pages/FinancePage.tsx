@@ -367,6 +367,11 @@ const FinancePage = () => {
                       marginSeries={dashboardData.marginSeries}
                       ranking={dashboardData.ranking}
                       worstPeriod={dashboardData.worstPeriod}
+                      waterfallData={dashboardData.waterfallData}
+                      heatmapData={dashboardData.heatmapData}
+                      paretoData={dashboardData.paretoData}
+                      runningTotalData={dashboardData.runningTotalData}
+                      advancedKpis={dashboardData.advancedKpis}
                     />
                   )}
                 </TabsContent>
