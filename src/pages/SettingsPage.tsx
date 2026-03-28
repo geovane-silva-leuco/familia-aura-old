@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { logActivity } from '@/lib/activityLogger';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -144,13 +145,15 @@ const SettingsPage = () => {
       phone: profile.phone,
     } as any).eq('user_id', user!.id);
     setSaving(false);
-    if (error) toast.error('Erro ao salvar perfil');
-    else toast.success('Perfil atualizado!');
+    if (error) { toast.error('Erro ao salvar perfil'); return; }
+    await logActivity(user!.id, 'update', 'profile', null, { name: profile.name, phone: profile.phone });
+    toast.success('Perfil atualizado!');
   };
 
   // Income CRUD
   const saveIncome = async (income: IncomeSource) => {
     const payload = { user_id: user!.id, name: income.name, type: income.type, amount: income.amount, description: income.description };
+    const isNew = !income.id;
     if (income.id) {
       const { error } = await supabase.from('income_sources' as any).update(payload as any).eq('id', income.id);
       if (error) { toast.error('Erro ao atualizar'); return; }
@@ -158,6 +161,7 @@ const SettingsPage = () => {
       const { error } = await supabase.from('income_sources' as any).insert(payload as any);
       if (error) { toast.error('Erro ao criar'); return; }
     }
+    await logActivity(user!.id, isNew ? 'create' : 'update', 'income_source', income.id || null, { name: income.name, amount: income.amount });
     toast.success(income.id ? 'Entrada atualizada!' : 'Entrada adicionada!');
     setEditingIncome(null);
     setShowIncomeForm(false);
@@ -166,6 +170,7 @@ const SettingsPage = () => {
 
   const deleteIncome = async (id: string) => {
     await supabase.from('income_sources' as any).delete().eq('id', id);
+    await logActivity(user!.id, 'delete', 'income_source', id);
     toast.success('Entrada removida');
     loadAll();
   };
@@ -173,6 +178,7 @@ const SettingsPage = () => {
   // Card CRUD
   const saveCard = async (card: CreditCardData) => {
     const payload = { user_id: user!.id, name: card.name, bank: card.bank, closing_day: card.closing_day, due_day: card.due_day, credit_limit: card.credit_limit, reward_type: card.reward_type, high_spend_alert: card.high_spend_alert, limit_proximity_alert: card.limit_proximity_alert };
+    const isNew = !card.id;
     if (card.id) {
       const { error } = await supabase.from('credit_cards' as any).update(payload as any).eq('id', card.id);
       if (error) { toast.error('Erro ao atualizar'); return; }
@@ -180,6 +186,7 @@ const SettingsPage = () => {
       const { error } = await supabase.from('credit_cards' as any).insert(payload as any);
       if (error) { toast.error('Erro ao criar'); return; }
     }
+    await logActivity(user!.id, isNew ? 'create' : 'update', 'credit_card', card.id || null, { name: card.name, bank: card.bank });
     toast.success(card.id ? 'Cartão atualizado!' : 'Cartão adicionado!');
     setEditingCard(null);
     setShowCardForm(false);
@@ -188,6 +195,7 @@ const SettingsPage = () => {
 
   const deleteCard = async (id: string) => {
     await supabase.from('credit_cards' as any).delete().eq('id', id);
+    await logActivity(user!.id, 'delete', 'credit_card', id);
     toast.success('Cartão removido');
     loadAll();
   };
@@ -201,6 +209,7 @@ const SettingsPage = () => {
     } else {
       await supabase.from('alert_preferences' as any).insert(payload as any);
     }
+    await logActivity(user!.id, 'update', 'alert_preferences', null, alerts);
     toast.success('Alertas atualizados!');
   };
 

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { logActivity } from '@/lib/activityLogger';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Card } from '@/components/ui/card';
@@ -66,6 +67,7 @@ const GroupsPage = () => {
           role: 'admin' as any,
         });
         if (mErr) throw mErr;
+        await logActivity(user.id, 'create', 'group', group.id, { name: groupName, type: groupType });
       }
     },
     onSuccess: () => {
@@ -107,6 +109,7 @@ const GroupsPage = () => {
         role: 'member' as any,
       });
       if (error) throw error;
+      await logActivity(user!.id, 'create', 'group_member', null, { groupId, userId });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['groups'] });
@@ -122,6 +125,7 @@ const GroupsPage = () => {
   const deleteGroup = useMutation({
     mutationFn: async (id: string) => {
       await supabase.from('groups').delete().eq('id', id);
+      await logActivity(user!.id, 'delete', 'group', id);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['groups'] });
