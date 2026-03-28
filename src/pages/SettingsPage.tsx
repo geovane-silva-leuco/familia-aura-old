@@ -254,7 +254,7 @@ const SettingsPage = () => {
                 </div>
                 <div className="space-y-1.5">
                   <Label>Data de Nascimento</Label>
-                  <Input type="date" value={profile.birth_date} onChange={e => setProfile(p => ({ ...p, birth_date: e.target.value }))} />
+                  <Input type="text" value={profile.birth_date} onChange={e => setProfile(p => ({ ...p, birth_date: e.target.value }))} placeholder="DD/MM/AAAA" maxLength={10} />
                 </div>
                 <div className="space-y-1.5">
                   <Label>Estado Civil</Label>
