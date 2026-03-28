@@ -122,7 +122,7 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json();
-    const { fileContent, fileName, accountName } = body;
+    const { fileContent, fileName, accountName, isPdf } = body;
 
     if (!fileContent) {
       return new Response(JSON.stringify({ error: "Conteúdo do arquivo não fornecido" }), {
@@ -131,8 +131,52 @@ Deno.serve(async (req) => {
       });
     }
 
+    let csvContent: string;
+
+    if (isPdf) {
+      // Use Gemini to extract transactions from PDF
+      const ai = createLovableAI();
+      const result = await ai.chat.completions.create({
+        model: "google/gemini-2.5-flash",
+        messages: [
+          {
+            role: "system",
+            content: `You are a bank statement OCR parser. Extract ALL transactions from the PDF and return ONLY a CSV with semicolon delimiter. Use these exact headers:
+data;descricao;valor
+Rules:
+- data: dd/mm/yyyy format
+- descricao: transaction description as-is
+- valor: number with dot decimal (negative for expenses, positive for income). Example: -50.00 or 1500.00
+- No currency symbols, no quotes, no extra columns
+- Return ONLY the CSV, no explanation`
+          },
+          {
+            role: "user",
+            content: [
+              {
+                type: "image_url",
+                image_url: { url: `data:application/pdf;base64,${fileContent}` }
+              },
+              { type: "text", text: "Extract all transactions from this bank statement as CSV." }
+            ] as any
+          }
+        ],
+      });
+
+      csvContent = (result.choices[0]?.message?.content || "").replace(/```csv\n?/g, "").replace(/```\n?/g, "").trim();
+
+      if (!csvContent || csvContent.split("\n").length < 2) {
+        return new Response(JSON.stringify({ error: "Não foi possível extrair transações do PDF." }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    } else {
+      csvContent = fileContent;
+    }
+
     // Parse CSV/TSV content
-    const rows = parseCSV(fileContent);
+    const rows = parseCSV(csvContent);
     if (rows.length === 0) {
       return new Response(JSON.stringify({ error: "Não foi possível ler o extrato. Verifique o formato." }), {
         status: 400,
