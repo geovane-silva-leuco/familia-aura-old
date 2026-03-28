@@ -491,6 +491,7 @@ export type Database = {
           created_at: string
           description: string | null
           id: string
+          is_private: boolean
           type: Database["public"]["Enums"]["transaction_type"]
           user_id: string
         }
@@ -501,6 +502,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          is_private?: boolean
           type: Database["public"]["Enums"]["transaction_type"]
           user_id: string
         }
@@ -511,6 +513,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          is_private?: boolean
           type?: Database["public"]["Enums"]["transaction_type"]
           user_id?: string
         }
@@ -551,6 +554,7 @@ export type Database = {
         Args: { target_user_id: string }
         Returns: undefined
       }
+      get_family_member_ids: { Args: { _user_id: string }; Returns: string[] }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

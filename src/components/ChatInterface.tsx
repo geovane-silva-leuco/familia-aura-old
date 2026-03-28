@@ -35,6 +35,7 @@ interface ActionData {
   updates?: Record<string, any>;
   remind_at?: string;
   recurrence?: string | null;
+  is_private?: boolean;
 }
 
 const stripAction = (text: string) => text.replace(/:::ACTION:::[\s\S]*?:::END_ACTION:::/g, '').trim();
@@ -162,7 +163,8 @@ const processAction = async (action: ActionData, userId: string) => {
         user_id: userId, account_id: accountId, amount: action.amount!,
         type: action.type, category: action.category || 'outros',
         description: action.description || '',
-      }).select('id').single();
+        is_private: action.is_private || false,
+      } as any).select('id').single();
 
       await supabase.from('accounts').update({ balance: newBalance }).eq('id', accountId);
 
