@@ -124,6 +124,7 @@ const GroupsPage = () => {
   const deleteGroup = useMutation({
     mutationFn: async (id: string) => {
       await supabase.from('groups').delete().eq('id', id);
+      await logActivity(user!.id, 'delete', 'group', id);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['groups'] });
