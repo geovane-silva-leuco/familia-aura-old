@@ -38,14 +38,15 @@ const CalendarPage = () => {
     mutationFn: async () => {
       if (!user || !title || !startTime) return;
       const dateStr = format(selectedDate, 'yyyy-MM-dd');
-      await supabase.from('events').insert({
+      const { data } = await supabase.from('events').insert({
         user_id: user.id,
         title,
         start_time: `${dateStr}T${startTime}:00`,
         end_time: endTime ? `${dateStr}T${endTime}:00` : null,
         description: description || null,
         location: location || null,
-      });
+      }).select('id').single();
+      await logActivity(user.id, 'create', 'event', data?.id || null, { title, date: dateStr });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['events'] });
@@ -59,6 +60,7 @@ const CalendarPage = () => {
   const deleteEvent = useMutation({
     mutationFn: async (id: string) => {
       await supabase.from('events').delete().eq('id', id);
+      await logActivity(user!.id, 'delete', 'event', id);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['events'] });
