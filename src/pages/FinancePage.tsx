@@ -79,6 +79,8 @@ const FinancePage = () => {
   const [txFilterCategory, setTxFilterCategory] = useState('all');
   const [txFilterAccount, setTxFilterAccount] = useState('all');
   const [txFilterSearch, setTxFilterSearch] = useState('');
+  const [txFilterMinValue, setTxFilterMinValue] = useState('');
+  const [txFilterMaxValue, setTxFilterMaxValue] = useState('');
   // New category state
   const [newCategoryDialogOpen, setNewCategoryDialogOpen] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
@@ -662,6 +664,14 @@ const FinancePage = () => {
                       </Select>
                     </div>
                     <div className="rounded-xl border border-border/60 bg-muted/35 p-2.5">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground mb-1">Valor mín.</p>
+                      <Input className="h-8 text-xs" type="number" placeholder="0,00" value={txFilterMinValue} onChange={e => setTxFilterMinValue(e.target.value)} />
+                    </div>
+                    <div className="rounded-xl border border-border/60 bg-muted/35 p-2.5">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground mb-1">Valor máx.</p>
+                      <Input className="h-8 text-xs" type="number" placeholder="999999" value={txFilterMaxValue} onChange={e => setTxFilterMaxValue(e.target.value)} />
+                    </div>
+                    <div className="rounded-xl border border-border/60 bg-muted/35 p-2.5">
                       <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground mb-1">Buscar</p>
                       <Input className="h-8 text-xs" placeholder="Descrição..." value={txFilterSearch} onChange={e => setTxFilterSearch(e.target.value)} />
                     </div>
@@ -685,6 +695,9 @@ const FinancePage = () => {
                         if (txFilterCategory !== 'all' && txFilterCategory !== 'sem_categoria' && tx.category !== txFilterCategory) return false;
                         if (txFilterAccount !== 'all' && tx.account_id !== txFilterAccount) return false;
                         if (txFilterSearch && !(tx.description || '').toLowerCase().includes(txFilterSearch.toLowerCase())) return false;
+                        const absAmount = Math.abs(Number(tx.amount));
+                        if (txFilterMinValue && absAmount < parseFloat(txFilterMinValue)) return false;
+                        if (txFilterMaxValue && absAmount > parseFloat(txFilterMaxValue)) return false;
                         return true;
                       });
                       if (filtered.length === 0) {
