@@ -79,6 +79,41 @@ type RankingRow = {
   revenue: number;
 };
 
+export type WaterfallPoint = {
+  name: string;
+  value: number;
+  fill: string;
+  start: number;
+  end: number;
+};
+
+export type HeatmapCell = {
+  day: string;
+  dayIndex: number;
+  hour: string;
+  value: number;
+};
+
+export type ParetoItem = {
+  name: string;
+  expense: number;
+  cumPct: number;
+};
+
+export type RunningTotalPoint = {
+  label: string;
+  total: number;
+};
+
+export type AdvancedKpis = {
+  burnRate: number;
+  savingsRate: number;
+  runway: number;
+  essentialRatio: number;
+  momRevenue: number;
+  momExpense: number;
+};
+
 export type FinanceDashboardData = {
   bestPeriod: SeriesPoint | null;
   categories: string[];
@@ -97,6 +132,12 @@ export type FinanceDashboardData = {
     revenue: number;
   };
   worstPeriod: SeriesPoint | null;
+  // Executive charts data
+  waterfallData: WaterfallPoint[];
+  heatmapData: HeatmapCell[];
+  paretoData: ParetoItem[];
+  runningTotalData: RunningTotalPoint[];
+  advancedKpis: AdvancedKpis;
 };
 
 const toNumber = (value: number | string | null | undefined) => Number(value ?? 0);
