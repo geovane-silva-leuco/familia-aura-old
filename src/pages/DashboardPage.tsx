@@ -147,6 +147,55 @@ const DashboardPage = () => {
           )}
         </Card>
       </div>
+
+      {/* Install App Section */}
+      {!isInstalled && (
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
+          <Card className="p-6 shadow-soft border-border bg-gradient-to-br from-primary/5 to-accent/5">
+            <div className="flex flex-col md:flex-row items-center gap-6">
+              <div className="w-16 h-16 rounded-2xl gradient-primary flex items-center justify-center flex-shrink-0">
+                <Smartphone className="w-8 h-8 text-primary-foreground" />
+              </div>
+              <div className="flex-1 text-center md:text-left">
+                <h2 className="text-lg font-bold text-foreground">Instale o FamilIA no seu celular</h2>
+                <p className="text-sm text-muted-foreground mt-1">Tenha a Aura sempre na palma da mão. Funciona offline e como um app nativo!</p>
+              </div>
+              <div className="flex flex-col sm:flex-row gap-3">
+                {deferredPrompt ? (
+                  <Button
+                    className="gap-2 gradient-primary text-primary-foreground"
+                    onClick={async () => {
+                      deferredPrompt.prompt();
+                      const { outcome } = await deferredPrompt.userChoice;
+                      if (outcome === 'accepted') setIsInstalled(true);
+                      setDeferredPrompt(null);
+                    }}
+                  >
+                    <Download className="w-4 h-4" /> Instalar Agora
+                  </Button>
+                ) : (
+                  <>
+                    <Button variant="outline" className="gap-2" asChild>
+                      <a href="https://familia-aura.lovable.app" target="_blank" rel="noopener noreferrer">
+                        <Download className="w-4 h-4" /> Android (PWA)
+                      </a>
+                    </Button>
+                    <Button variant="outline" className="gap-2" asChild>
+                      <a href="https://familia-aura.lovable.app" target="_blank" rel="noopener noreferrer">
+                        <Download className="w-4 h-4" /> iOS (Safari)
+                      </a>
+                    </Button>
+                  </>
+                )}
+              </div>
+            </div>
+            <p className="text-xs text-muted-foreground mt-4 text-center md:text-left">
+              📱 <strong>Android:</strong> Abra no Chrome → Menu (⋮) → "Adicionar à tela inicial" &nbsp;|&nbsp;
+              🍎 <strong>iOS:</strong> Abra no Safari → Compartilhar (↑) → "Adicionar à Tela de Início"
+            </p>
+          </Card>
+        </motion.div>
+      )}
     </div>
   );
 };
