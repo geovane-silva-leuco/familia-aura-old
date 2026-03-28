@@ -88,11 +88,23 @@ function normalizeTransactions(rows: Array<Record<string, string>>): Array<{
         dateStr = `${y}-${m}-${d}`;
       }
 
+      // Detect returned/reversed transactions
+      const desc = (row[descKey || ""] || "").toLowerCase();
+      const isReturn = /devolv|estorn|devolu/.test(desc);
+
+      // Determine type: if amount is positive or transaction is a return, it's income
+      let txType: "income" | "expense";
+      if (isReturn) {
+        txType = "income"; // Returns are always income regardless of sign
+      } else {
+        txType = amount >= 0 ? "income" : "expense";
+      }
+
       return {
         date: dateStr,
         description: row[descKey || ""] || "Sem descrição",
         amount: Math.abs(amount),
-        type: (amount >= 0 ? "income" : "expense") as "income" | "expense",
+        type: txType,
       };
     })
     .filter(Boolean) as any;
