@@ -220,11 +220,12 @@ const SettingsPage = () => {
       </div>
 
       <Tabs defaultValue="profile" className="space-y-4">
-        <TabsList className="grid grid-cols-4 w-full max-w-lg">
+        <TabsList className="grid grid-cols-5 w-full max-w-2xl">
           <TabsTrigger value="profile" className="gap-1.5 text-xs"><User className="w-3.5 h-3.5" />Perfil</TabsTrigger>
           <TabsTrigger value="income" className="gap-1.5 text-xs"><DollarSign className="w-3.5 h-3.5" />Renda</TabsTrigger>
           <TabsTrigger value="cards" className="gap-1.5 text-xs"><CreditCard className="w-3.5 h-3.5" />Cartões</TabsTrigger>
           <TabsTrigger value="alerts" className="gap-1.5 text-xs"><Bell className="w-3.5 h-3.5" />Alertas</TabsTrigger>
+          <TabsTrigger value="privacy" className="gap-1.5 text-xs"><ShieldAlert className="w-3.5 h-3.5" />LGPD</TabsTrigger>
         </TabsList>
 
         {/* PROFILE TAB */}
