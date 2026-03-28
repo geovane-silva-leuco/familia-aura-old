@@ -253,8 +253,20 @@ const FinancePage = () => {
     setEditTxCategory(tx.category || '');
     setEditTxAmount(String(tx.amount));
     setEditTxDescription(tx.description || '');
+    setEditTxPrivate((tx as any).is_private || false);
     setEditTxDialogOpen(true);
   };
+
+  const togglePrivate = useMutation({
+    mutationFn: async ({ id, isPrivate }: { id: string; isPrivate: boolean }) => {
+      const { error } = await supabase.from('transactions').update({ is_private: isPrivate } as any).eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: (_, vars) => {
+      queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      toast.success(vars.isPrivate ? 'Lançamento marcado como privado 🔒' : 'Lançamento visível para família 🔓');
+    },
+  });
 
   const createCustomCategory = useMutation({
     mutationFn: async () => {
