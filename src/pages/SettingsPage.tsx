@@ -99,6 +99,8 @@ const SettingsPage = () => {
   const [alerts, setAlerts] = useState<AlertPrefs>({ group_messages: true, card_alerts: true, expense_alerts: true, weekly_summary: true });
   const [calendarSync, setCalendarSync] = useState(false);
   const [syncLoading, setSyncLoading] = useState(false);
+  const [googleConnected, setGoogleConnected] = useState(false);
+  const [checkingGoogle, setCheckingGoogle] = useState(true);
 
   useEffect(() => {
     if (user) loadAll();
