@@ -73,7 +73,7 @@ const FinancePage = () => {
   const [editTxCategory, setEditTxCategory] = useState('');
   const [editTxAmount, setEditTxAmount] = useState('');
   const [editTxDescription, setEditTxDescription] = useState('');
-
+  const [editTxPrivate, setEditTxPrivate] = useState(false);
   // Transaction tab filters
   const [txFilterType, setTxFilterType] = useState('all');
   const [txFilterCategory, setTxFilterCategory] = useState('all');
