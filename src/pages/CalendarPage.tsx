@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { logActivity } from '@/lib/activityLogger';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Card } from '@/components/ui/card';
