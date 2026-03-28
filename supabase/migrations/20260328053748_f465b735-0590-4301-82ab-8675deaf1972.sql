@@ -1,0 +1,1 @@
+DELETE FROM transactions WHERE user_id = 'd8667e80-a717-4654-b1e1-dfad30ff012d' AND account_id = '596ea7c0-6b7f-47f3-a560-915b5441209f'; DELETE FROM accounts WHERE id = '596ea7c0-6b7f-47f3-a560-915b5441209f';

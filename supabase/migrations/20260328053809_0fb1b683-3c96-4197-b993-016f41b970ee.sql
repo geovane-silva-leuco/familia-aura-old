@@ -1,0 +1,1 @@
+DELETE FROM transactions WHERE user_id = 'd8667e80-a717-4654-b1e1-dfad30ff012d' AND account_id IN (SELECT id FROM accounts WHERE user_id = 'd8667e80-a717-4654-b1e1-dfad30ff012d' AND name LIKE 'Comprovante%'); DELETE FROM accounts WHERE user_id = 'd8667e80-a717-4654-b1e1-dfad30ff012d' AND name LIKE 'Comprovante%';
