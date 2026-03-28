@@ -468,7 +468,11 @@ export const buildFinanceDashboardData = (
       },
     ],
     latestTransactions: [...filteredTransactions]
-      .sort((first, second) => new Date(second.created_at).getTime() - new Date(first.created_at).getTime())
+      .sort((first, second) => {
+        const diff = new Date(second.created_at).getTime() - new Date(first.created_at).getTime();
+        if (diff !== 0) return diff;
+        return first.id.localeCompare(second.id);
+      })
       .slice(0, 50),
     lineSeries,
     marginSeries,
