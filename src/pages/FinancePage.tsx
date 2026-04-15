@@ -81,6 +81,8 @@ const FinancePage = () => {
   const [txFilterSearch, setTxFilterSearch] = useState('');
   const [txFilterMinValue, setTxFilterMinValue] = useState('');
   const [txFilterMaxValue, setTxFilterMaxValue] = useState('');
+  const [txFilterDateFrom, setTxFilterDateFrom] = useState('');
+  const [txFilterDateTo, setTxFilterDateTo] = useState('');
   // New category state
   const [newCategoryDialogOpen, setNewCategoryDialogOpen] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
@@ -675,6 +677,14 @@ const FinancePage = () => {
                       <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground mb-1">Buscar</p>
                       <Input className="h-8 text-xs" placeholder="Descrição..." value={txFilterSearch} onChange={e => setTxFilterSearch(e.target.value)} />
                     </div>
+                    <div className="rounded-xl border border-border/60 bg-muted/35 p-2.5">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground mb-1">Data de</p>
+                      <Input className="h-8 text-xs" type="date" value={txFilterDateFrom} onChange={e => setTxFilterDateFrom(e.target.value)} />
+                    </div>
+                    <div className="rounded-xl border border-border/60 bg-muted/35 p-2.5">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground mb-1">Data até</p>
+                      <Input className="h-8 text-xs" type="date" value={txFilterDateTo} onChange={e => setTxFilterDateTo(e.target.value)} />
+                    </div>
                   </div>
 
                   {uncategorizedTxs.length > 0 && (
@@ -689,7 +699,8 @@ const FinancePage = () => {
                   {/* Transaction list */}
                   <div className="space-y-2">
                     {(() => {
-                      const filtered = dashboardData.latestTransactions.filter(tx => {
+                      const sorted = [...transactions].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+                      const filtered = sorted.filter(tx => {
                         if (txFilterType !== 'all' && tx.type !== txFilterType) return false;
                         if (txFilterCategory === 'sem_categoria' && tx.category) return false;
                         if (txFilterCategory !== 'all' && txFilterCategory !== 'sem_categoria' && tx.category !== txFilterCategory) return false;
@@ -698,6 +709,14 @@ const FinancePage = () => {
                         const absAmount = Math.abs(Number(tx.amount));
                         if (txFilterMinValue && absAmount < parseFloat(txFilterMinValue)) return false;
                         if (txFilterMaxValue && absAmount > parseFloat(txFilterMaxValue)) return false;
+                        if (txFilterDateFrom) {
+                          const txDate = tx.created_at.slice(0, 10);
+                          if (txDate < txFilterDateFrom) return false;
+                        }
+                        if (txFilterDateTo) {
+                          const txDate = tx.created_at.slice(0, 10);
+                          if (txDate > txFilterDateTo) return false;
+                        }
                         return true;
                       });
                       if (filtered.length === 0) {
