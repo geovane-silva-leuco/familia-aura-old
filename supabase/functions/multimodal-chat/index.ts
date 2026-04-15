@@ -1,15 +1,68 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+const MAX_MESSAGES = 20;
+const MAX_CONTENT_LENGTH = 50000; // images can be large base64
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { messages, mode } = await req.json();
+    // P0 FIX: Validate Authorization header
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) {
+      return new Response(JSON.stringify({ error: "Não autorizado" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const supabase = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_ANON_KEY")!,
+      { global: { headers: { Authorization: authHeader } } }
+    );
+
+    const token = authHeader.replace("Bearer ", "");
+    const { data: claimsData, error: claimsError } = await supabase.auth.getClaims(token);
+    if (claimsError || !claimsData?.claims) {
+      return new Response(JSON.stringify({ error: "Não autorizado" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Parse and validate input
+    let body: any;
+    try {
+      body = await req.json();
+    } catch {
+      return new Response(JSON.stringify({ error: "JSON inválido" }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const { messages, mode } = body;
+
+    if (!Array.isArray(messages) || messages.length === 0) {
+      return new Response(JSON.stringify({ error: "Mensagens são obrigatórias" }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const validModes = ["analyze_image", "generate_image", "transcribe_audio", undefined, null, ""];
+    if (mode && !validModes.includes(mode)) {
+      return new Response(JSON.stringify({ error: "Modo inválido" }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Limit messages
+    const sanitizedMessages = messages.slice(-MAX_MESSAGES);
+
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
@@ -23,7 +76,7 @@ Se for um produto, identifique e estime o preço. Se for um documento, resuma o 
 Sempre responda em português brasileiro. Seja concisa.
 Se identificar um valor financeiro, inclua um bloco de ação:
 :::ACTION:::{"type":"expense","amount":VALOR,"category":"contas","description":"DESCRIÇÃO"}:::END_ACTION:::`;
-      model = "google/gemini-2.5-flash"; // multimodal
+      model = "google/gemini-2.5-flash";
     } else if (mode === "generate_image") {
       systemPrompt = `Você é a Aura. O usuário quer gerar uma imagem. Crie um prompt detalhado em inglês para geração de imagem baseado no pedido do usuário.`;
       model = "google/gemini-3-flash-preview";
@@ -40,9 +93,9 @@ Responda em português brasileiro. Use emojis com moderação.`;
 
     // For image generation, use the image model
     if (mode === "generate_image") {
-      const userPrompt = messages[messages.length - 1]?.content || "";
+      const lastMsg = sanitizedMessages[sanitizedMessages.length - 1];
+      const userPrompt = typeof lastMsg?.content === "string" ? lastMsg.content.slice(0, 2000) : "";
 
-      // First, get the image prompt from text model
       const promptResp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
         method: "POST",
         headers: {
@@ -62,7 +115,6 @@ Responda em português brasileiro. Use emojis com moderação.`;
       const promptData = await promptResp.json();
       const imagePrompt = promptData.choices?.[0]?.message?.content || userPrompt;
 
-      // Generate image
       const imgResp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
         method: "POST",
         headers: {
@@ -107,7 +159,7 @@ Responda em português brasileiro. Use emojis com moderação.`;
         model,
         messages: [
           { role: "system", content: systemPrompt },
-          ...messages,
+          ...sanitizedMessages,
         ],
         stream: true,
       }),
