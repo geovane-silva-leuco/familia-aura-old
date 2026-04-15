@@ -677,6 +677,14 @@ const FinancePage = () => {
                       <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground mb-1">Buscar</p>
                       <Input className="h-8 text-xs" placeholder="Descrição..." value={txFilterSearch} onChange={e => setTxFilterSearch(e.target.value)} />
                     </div>
+                    <div className="rounded-xl border border-border/60 bg-muted/35 p-2.5">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground mb-1">Data de</p>
+                      <Input className="h-8 text-xs" type="date" value={txFilterDateFrom} onChange={e => setTxFilterDateFrom(e.target.value)} />
+                    </div>
+                    <div className="rounded-xl border border-border/60 bg-muted/35 p-2.5">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground mb-1">Data até</p>
+                      <Input className="h-8 text-xs" type="date" value={txFilterDateTo} onChange={e => setTxFilterDateTo(e.target.value)} />
+                    </div>
                   </div>
 
                   {uncategorizedTxs.length > 0 && (
