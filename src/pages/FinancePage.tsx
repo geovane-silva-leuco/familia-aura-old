@@ -699,7 +699,8 @@ const FinancePage = () => {
                   {/* Transaction list */}
                   <div className="space-y-2">
                     {(() => {
-                      const filtered = dashboardData.latestTransactions.filter(tx => {
+                      const sorted = [...transactions].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+                      const filtered = sorted.filter(tx => {
                         if (txFilterType !== 'all' && tx.type !== txFilterType) return false;
                         if (txFilterCategory === 'sem_categoria' && tx.category) return false;
                         if (txFilterCategory !== 'all' && txFilterCategory !== 'sem_categoria' && tx.category !== txFilterCategory) return false;
@@ -708,6 +709,14 @@ const FinancePage = () => {
                         const absAmount = Math.abs(Number(tx.amount));
                         if (txFilterMinValue && absAmount < parseFloat(txFilterMinValue)) return false;
                         if (txFilterMaxValue && absAmount > parseFloat(txFilterMaxValue)) return false;
+                        if (txFilterDateFrom) {
+                          const txDate = tx.created_at.slice(0, 10);
+                          if (txDate < txFilterDateFrom) return false;
+                        }
+                        if (txFilterDateTo) {
+                          const txDate = tx.created_at.slice(0, 10);
+                          if (txDate > txFilterDateTo) return false;
+                        }
                         return true;
                       });
                       if (filtered.length === 0) {
