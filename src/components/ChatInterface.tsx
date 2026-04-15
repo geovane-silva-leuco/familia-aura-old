@@ -649,7 +649,7 @@ const ChatInterface = ({ compact = false, folderId = null }: ChatInterfaceProps)
                 ? 'gradient-primary text-primary-foreground scale-110 shadow-lg ring-2 ring-primary/50 animate-pulse'
                 : 'gradient-primary text-primary-foreground hover:opacity-90'
             }`}
-            disabled={(!input.trim() && !hasPendingVoice) || isStreaming}
+            disabled={(!input.trim() && !hasPendingVoice) || isStreaming || sendMessage.isPending}
             onClick={hasPendingVoice ? handleSendVoice : undefined}
           >
             <Send className="w-4 h-4" />
