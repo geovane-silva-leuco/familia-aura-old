@@ -2,3 +2,6 @@ project_id = "owkfueonihguyxcmeugu"
 
 [functions.chat]
 verify_jwt = false
+
+[functions.multimodal-chat]
+verify_jwt = false
