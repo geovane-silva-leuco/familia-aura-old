@@ -145,6 +145,45 @@ export type Database = {
         }
         Relationships: []
       }
+      bank_notification_patterns: {
+        Row: {
+          amount_group: number
+          bank_name: string
+          created_at: string
+          description_group: number | null
+          id: string
+          is_active: boolean
+          package_name: string
+          pattern_regex: string
+          type_keywords_expense: string[] | null
+          type_keywords_income: string[] | null
+        }
+        Insert: {
+          amount_group?: number
+          bank_name: string
+          created_at?: string
+          description_group?: number | null
+          id?: string
+          is_active?: boolean
+          package_name: string
+          pattern_regex: string
+          type_keywords_expense?: string[] | null
+          type_keywords_income?: string[] | null
+        }
+        Update: {
+          amount_group?: number
+          bank_name?: string
+          created_at?: string
+          description_group?: number | null
+          id?: string
+          is_active?: boolean
+          package_name?: string
+          pattern_regex?: string
+          type_keywords_expense?: string[] | null
+          type_keywords_income?: string[] | null
+        }
+        Relationships: []
+      }
       chat_folders: {
         Row: {
           created_at: string | null
