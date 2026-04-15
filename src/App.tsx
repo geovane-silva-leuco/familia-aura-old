@@ -47,6 +47,7 @@ const App = () => (
       <TooltipProvider>
         <Toaster />
         <Sonner />
+        <NotificationListenerInit />
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<RootRedirect />} />
