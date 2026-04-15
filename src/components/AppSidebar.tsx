@@ -1,7 +1,7 @@
 import { useAuth } from '@/hooks/useAuth';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { cn } from '@/lib/utils';
-import { MessageCircle, Calendar, Wallet, Users, Settings, LogOut, LayoutDashboard, Sparkles, Shield, ClipboardList, MessageSquare } from 'lucide-react';
+import { MessageCircle, Calendar, Wallet, Users, Settings, LogOut, LayoutDashboard, Sparkles, Shield, ClipboardList } from 'lucide-react';
 import { useLocation, Link } from 'react-router-dom';
 
 const navItems = [
@@ -65,7 +65,6 @@ const AppSidebar = ({ onClose }: AppSidebarProps) => {
         {isAdmin && (
           <>
             {[
-              { icon: MessageSquare, label: 'WhatsApp', path: '/app/whatsapp' },
               { icon: Shield, label: 'Admin', path: '/app/admin' },
             ].map((item) => {
               const isActive = location.pathname === item.path;

@@ -16,7 +16,7 @@ import AdminPage from "./pages/AdminPage";
 import NotFound from "./pages/NotFound";
 import ResetPassword from "./pages/ResetPassword";
 import ActivityLogPage from "./pages/ActivityLogPage";
-import WhatsAppPage from "./pages/WhatsAppPage";
+
 import { useEffect } from "react";
 import { startNotificationListener, stopNotificationListener, isNativeApp } from "@/lib/capacitorNotifications";
 
@@ -62,7 +62,7 @@ const App = () => (
               <Route path="settings" element={<SettingsPage />} />
               <Route path="admin" element={<AdminPage />} />
               <Route path="logs" element={<ActivityLogPage />} />
-              <Route path="whatsapp" element={<WhatsAppPage />} />
+              
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>
