@@ -81,6 +81,8 @@ const FinancePage = () => {
   const [txFilterSearch, setTxFilterSearch] = useState('');
   const [txFilterMinValue, setTxFilterMinValue] = useState('');
   const [txFilterMaxValue, setTxFilterMaxValue] = useState('');
+  const [txFilterDateFrom, setTxFilterDateFrom] = useState('');
+  const [txFilterDateTo, setTxFilterDateTo] = useState('');
   // New category state
   const [newCategoryDialogOpen, setNewCategoryDialogOpen] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
