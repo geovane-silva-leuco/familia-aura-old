@@ -65,7 +65,6 @@ const AppSidebar = ({ onClose }: AppSidebarProps) => {
         {isAdmin && (
           <>
             {[
-              { icon: MessageSquare, label: 'WhatsApp', path: '/app/whatsapp' },
               { icon: Shield, label: 'Admin', path: '/app/admin' },
             ].map((item) => {
               const isActive = location.pathname === item.path;
