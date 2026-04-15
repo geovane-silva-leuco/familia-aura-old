@@ -1,7 +1,7 @@
 import { useAuth } from '@/hooks/useAuth';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { cn } from '@/lib/utils';
-import { MessageCircle, Calendar, Wallet, Users, Settings, LogOut, LayoutDashboard, Sparkles, Shield, ClipboardList, MessageSquare } from 'lucide-react';
+import { MessageCircle, Calendar, Wallet, Users, Settings, LogOut, LayoutDashboard, Sparkles, Shield, ClipboardList } from 'lucide-react';
 import { useLocation, Link } from 'react-router-dom';
 
 const navItems = [
