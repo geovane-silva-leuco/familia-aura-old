@@ -17,8 +17,21 @@ import NotFound from "./pages/NotFound";
 import ResetPassword from "./pages/ResetPassword";
 import ActivityLogPage from "./pages/ActivityLogPage";
 import WhatsAppPage from "./pages/WhatsAppPage";
+import { useEffect } from "react";
+import { startNotificationListener, stopNotificationListener, isNativeApp } from "@/lib/capacitorNotifications";
 
 const queryClient = new QueryClient();
+
+// Auto-start notification listener on native apps
+function NotificationListenerInit() {
+  useEffect(() => {
+    if (isNativeApp()) {
+      startNotificationListener();
+      return () => stopNotificationListener();
+    }
+  }, []);
+  return null;
+}
 
 const RootRedirect = () => {
   if (typeof window !== 'undefined' && /(access_token|refresh_token|error)=/.test(window.location.hash)) {
@@ -34,6 +47,7 @@ const App = () => (
       <TooltipProvider>
         <Toaster />
         <Sonner />
+        <NotificationListenerInit />
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<RootRedirect />} />
