@@ -1,15 +1,66 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+const MAX_MESSAGES = 50;
+const MAX_MESSAGE_LENGTH = 10000;
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { messages, accounts, folderInstructions } = await req.json();
+    // P0 FIX: Validate Authorization header
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) {
+      return new Response(JSON.stringify({ error: "Não autorizado" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const supabase = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_ANON_KEY")!,
+      { global: { headers: { Authorization: authHeader } } }
+    );
+
+    const token = authHeader.replace("Bearer ", "");
+    const { data: claimsData, error: claimsError } = await supabase.auth.getClaims(token);
+    if (claimsError || !claimsData?.claims) {
+      return new Response(JSON.stringify({ error: "Não autorizado" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const userId = claimsData.claims.sub;
+
+    // Parse and validate input
+    let body: any;
+    try {
+      body = await req.json();
+    } catch {
+      return new Response(JSON.stringify({ error: "JSON inválido" }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const { messages, accounts, folderInstructions } = body;
+
+    if (!Array.isArray(messages) || messages.length === 0) {
+      return new Response(JSON.stringify({ error: "Mensagens são obrigatórias" }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // P1 FIX: Limit message count and content length
+    const sanitizedMessages = messages.slice(-MAX_MESSAGES).map((m: any) => ({
+      role: m.role === "assistant" ? "assistant" : "user",
+      content: typeof m.content === "string" ? m.content.slice(0, MAX_MESSAGE_LENGTH) : "",
+    }));
+
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
@@ -17,6 +68,9 @@ serve(async (req) => {
     const brTime = now.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
 
     const accountsList = (accounts || []).map((a: any) => `- ${a.name} (${a.type}, saldo: R$${Number(a.balance).toFixed(2)})`).join('\n');
+
+    // Sanitize folderInstructions
+    const safeFolderInstructions = typeof folderInstructions === "string" ? folderInstructions.slice(0, 2000) : "";
 
     const systemPrompt = `Você é a Aura, assistente pessoal inteligente do sistema FamilIA.
 Personalidade: feminina, amigável, feliz, informal mas respeitosa, sem exageros.
@@ -76,7 +130,7 @@ IMPORTANTE:
 - Se o saldo ficará negativo após a operação, AVISE o usuário antes no texto
 - Se não especificar conta, omita account_name (será usado a primeira conta)
 - Para LEMBRETES recorrentes, use recurrence com cron. Para únicos, use null.
-- Quando o usuário pedir "me lembre de X" ou "me avise sobre X", use type "reminder"${folderInstructions ? `\n\nINSTRUÇÕES ADICIONAIS DA PASTA:\n${folderInstructions}` : ''}`;
+- Quando o usuário pedir "me lembre de X" ou "me avise sobre X", use type "reminder"${safeFolderInstructions ? `\n\nINSTRUÇÕES ADICIONAIS DA PASTA:\n${safeFolderInstructions}` : ''}`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -88,7 +142,7 @@ IMPORTANTE:
         model: "google/gemini-3-flash-preview",
         messages: [
           { role: "system", content: systemPrompt },
-          ...messages,
+          ...sanitizedMessages,
         ],
         stream: true,
       }),
