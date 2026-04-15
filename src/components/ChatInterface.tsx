@@ -79,12 +79,13 @@ const getAccountByName = async (userId: string, name: string) => {
   return data?.[0] || null;
 };
 
-const getOrCreateDefaultAccount = async (userId: string) => {
+const getOrCreateDefaultAccount = async (userId: string): Promise<string | undefined> => {
   const { data: accounts } = await supabase.from('accounts').select('id').eq('user_id', userId).limit(1);
   if (accounts && accounts.length > 0) return accounts[0].id;
-  const { data: newAccount } = await supabase.from('accounts').insert({
+  const { data: newAccount, error } = await supabase.from('accounts').insert({
     user_id: userId, name: 'Carteira', type: 'wallet' as const,
   }).select('id').single();
+  if (error) { console.error('Error creating default account:', error); return undefined; }
   return newAccount?.id;
 };
 
@@ -152,7 +153,8 @@ const processAction = async (action: ActionData, userId: string) => {
       }
       if (!accountId) return;
 
-      const delta = action.type === 'income' ? action.amount! : -action.amount!;
+      if (!action.amount || action.amount <= 0) { toast.error('Valor inválido'); return; }
+      const delta = action.type === 'income' ? action.amount : -action.amount;
       const newBalance = accountBalance + delta;
 
       // Warn about negative balance
@@ -431,8 +433,9 @@ const ChatInterface = ({ compact = false, folderId = null }: ChatInterfaceProps)
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const textToSend = pendingVoiceText || input.trim();
-    if (!textToSend || isStreaming) return;
+    const textToSend = (pendingVoiceText || input).trim();
+    if (!textToSend || isStreaming || sendMessage.isPending) return;
+    if (textToSend.length > 5000) { toast.error('Mensagem muito longa (máx 5000 caracteres)'); return; }
     sendMessage.mutate(textToSend);
     setInput('');
     setPendingVoiceText('');
@@ -441,8 +444,8 @@ const ChatInterface = ({ compact = false, folderId = null }: ChatInterfaceProps)
   };
 
   const handleSendVoice = () => {
-    if (pendingVoiceText && !isStreaming) {
-      sendMessage.mutate(pendingVoiceText);
+    if (pendingVoiceText && !isStreaming && !sendMessage.isPending) {
+      sendMessage.mutate(pendingVoiceText.trim());
       setInput('');
       setPendingVoiceText('');
       setIsListening(false);
@@ -646,7 +649,7 @@ const ChatInterface = ({ compact = false, folderId = null }: ChatInterfaceProps)
                 ? 'gradient-primary text-primary-foreground scale-110 shadow-lg ring-2 ring-primary/50 animate-pulse'
                 : 'gradient-primary text-primary-foreground hover:opacity-90'
             }`}
-            disabled={(!input.trim() && !hasPendingVoice) || isStreaming}
+            disabled={(!input.trim() && !hasPendingVoice) || isStreaming || sendMessage.isPending}
             onClick={hasPendingVoice ? handleSendVoice : undefined}
           >
             <Send className="w-4 h-4" />

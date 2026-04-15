@@ -412,7 +412,9 @@ const FinancePage = () => {
                             </SelectContent>
                           </Select>
                         </div>
-                        <Button className="w-full gradient-primary text-primary-foreground" onClick={() => createAccount.mutate()}>Criar conta</Button>
+                        <Button className="w-full gradient-primary text-primary-foreground" onClick={() => createAccount.mutate()} disabled={createAccount.isPending || !accountName.trim()}>
+                          {createAccount.isPending ? 'Criando...' : 'Criar conta'}
+                        </Button>
                       </div>
                     </DialogContent>
                   </Dialog>
