@@ -328,11 +328,16 @@ const ChatInterface = ({ compact = false, folderId = null }: ChatInterfaceProps)
         if (folder?.instructions) folderInstructions = folder.instructions;
       }
 
+      const { data: { session: currentSession } } = await supabase.auth.getSession();
+      const accessToken = currentSession?.access_token;
+      if (!accessToken) throw new Error('Sessão expirada. Faça login novamente.');
+
       const resp = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+          Authorization: `Bearer ${accessToken}`,
+          apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
         },
         body: JSON.stringify({ messages: allMessages, accounts: userAccounts || [], folderInstructions }),
       });
