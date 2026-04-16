@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { format } from 'date-fns';
 import { Building2, CreditCard, Edit2, MessageCircle, PiggyBank, Plus, Sparkles, Wallet, X, Tag, Upload, Landmark, Lock, LockOpen } from 'lucide-react';
+import { CreditCardTab } from '@/components/finance/CreditCardTab';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
 import { toast } from 'sonner';
