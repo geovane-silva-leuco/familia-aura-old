@@ -311,6 +311,21 @@ const ChatInterface = ({ compact = false, folderId = null }: ChatInterfaceProps)
   const sendMessage = useMutation({
     mutationFn: async (content: string) => {
       if (!user) return;
+
+      // Optimistic: show user message immediately
+      const optimisticMsg: Message = {
+        id: `temp-${Date.now()}`,
+        content,
+        role: 'user',
+        intent: null,
+        action: null,
+        created_at: new Date().toISOString(),
+      };
+      queryClient.setQueryData<Message[]>(
+        ['messages', user.id, folderId],
+        (old = []) => [...old, optimisticMsg]
+      );
+
       await supabase.from('messages').insert({ user_id: user.id, content, role: 'user', folder_id: folderId } as any);
 
       setIsStreaming(true);
