@@ -94,6 +94,10 @@ const FinancePage = () => {
   const [loanTotalAmount, setLoanTotalAmount] = useState('');
   const [loanInterestRate, setLoanInterestRate] = useState('');
   const [loanAccountId, setLoanAccountId] = useState('none');
+  const [loanInstallments, setLoanInstallments] = useState('1');
+  const [loanInstallmentAmount, setLoanInstallmentAmount] = useState('');
+  const [loanType, setLoanType] = useState<'traditional' | 'pix_cartao'>('traditional');
+  const [loanCalcMode, setLoanCalcMode] = useState<'rate' | 'installment'>('rate');
 
   // Custom categories query
   const { data: customCategories = [] } = useQuery({
