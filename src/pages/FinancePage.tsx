@@ -483,9 +483,10 @@ const FinancePage = () => {
 
               {/* Tabs: Dashboard / Contas / Lançamentos / Empréstimos */}
               <Tabs value={activeTab} onValueChange={setActiveTab}>
-                <TabsList className="grid w-full grid-cols-4 max-w-lg">
+                <TabsList className="grid w-full grid-cols-5 max-w-2xl">
                   <TabsTrigger value="dashboard" className="text-xs sm:text-sm">Dashboard</TabsTrigger>
                   <TabsTrigger value="accounts" className="text-xs sm:text-sm">Contas</TabsTrigger>
+                  <TabsTrigger value="cards" className="text-xs sm:text-sm">Cartões</TabsTrigger>
                   <TabsTrigger value="transactions" className="text-xs sm:text-sm">Lançamentos</TabsTrigger>
                   <TabsTrigger value="loans" className="text-xs sm:text-sm">Empréstimos</TabsTrigger>
                 </TabsList>
