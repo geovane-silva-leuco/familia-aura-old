@@ -20,6 +20,19 @@ interface UploadResult {
   uncategorized: number;
 }
 
+const hasBrokenEncoding = (text: string) => /[�ÃÂ]/.test(text);
+
+const decodeTextBuffer = (buffer: ArrayBuffer) => {
+  const utf8 = new TextDecoder('utf-8', { fatal: false }).decode(buffer);
+  if (!hasBrokenEncoding(utf8)) return utf8;
+
+  const latin1 = new TextDecoder('iso-8859-1').decode(buffer);
+  if (!hasBrokenEncoding(latin1)) return latin1;
+
+  const windows1252 = new TextDecoder('windows-1252').decode(buffer);
+  return windows1252;
+};
+
 export const StatementUpload = () => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -34,14 +47,8 @@ export const StatementUpload = () => {
     const ext = file.name.split('.').pop()?.toLowerCase();
 
     if (ext === 'csv' || ext === 'txt') {
-      // Try UTF-8 first; if it has replacement chars, fall back to Latin-1
-      let text = await file.text();
-      if (text.includes('\uFFFD')) {
-        const buffer = await file.arrayBuffer();
-        const decoder = new TextDecoder('iso-8859-1');
-        text = decoder.decode(buffer);
-      }
-      return { content: text, isPdf: false };
+      const buffer = await file.arrayBuffer();
+      return { content: decodeTextBuffer(buffer), isPdf: false };
     }
 
     if (ext === 'xlsx' || ext === 'xls') {
