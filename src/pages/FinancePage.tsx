@@ -105,29 +105,8 @@ const FinancePage = () => {
     enabled: !!user,
   });
 
-  const allCategories = useMemo(() => {
-    const mergedSet = new Set(DEFAULT_CATEGORIES.map(c => c.toLowerCase()));
-    customCategories.forEach(c => mergedSet.add(c.toLowerCase()));
-    const sorted = Array.from(mergedSet).sort((a, b) => a.localeCompare(b, 'pt-BR'));
 
-    // Top 3 most used categories in last 30 days
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-    const recentTxs = transactions.filter(t => new Date(t.created_at) >= thirtyDaysAgo && t.category);
-    const freq: Record<string, number> = {};
-    recentTxs.forEach(t => {
-      const cat = (t.category as string).toLowerCase();
-      freq[cat] = (freq[cat] || 0) + 1;
-    });
-    const top3 = Object.entries(freq)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 3)
-      .map(([cat]) => cat)
-      .filter(cat => sorted.includes(cat));
 
-    const rest = sorted.filter(c => !top3.includes(c));
-    return [...top3, ...rest];
-  }, [customCategories, transactions]);
 
   const { data: accounts = [] } = useQuery({
     queryKey: ['accounts', user?.id],
