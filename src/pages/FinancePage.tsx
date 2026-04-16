@@ -728,6 +728,11 @@ const FinancePage = () => {
                   </Dialog>
                 </TabsContent>
 
+                {/* Cards Tab */}
+                <TabsContent value="cards" className="mt-4">
+                  <CreditCardTab />
+                </TabsContent>
+
                 {/* Transactions Tab */}
                 <TabsContent value="transactions" className="mt-4 space-y-3">
                   {/* Filters */}
