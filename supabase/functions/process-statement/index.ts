@@ -11,15 +11,18 @@ function inferCategory(description: string): string | null {
   const d = description.toLowerCase();
   const rules: [string[], string][] = [
     [["uber", "99", "taxi", "cabify", "lyft"], "transporte"],
-    [["ifood", "rappi", "restaurante", "lanche", "pizza", "burger", "mcdonald", "subway", "starbucks", "café", "padaria", "supermercado", "mercado", "carrefour", "extra", "pão de açúcar", "atacadão", "assai"], "alimentação"],
+    [["ifood", "rappi", "restaurante", "lanche", "pizza", "burger", "mcdonald", "subway", "starbucks", "café", "padaria", "supermercado", "mercado", "carrefour", "extra", "pão de açúcar", "atacadão", "assai", "alvo"], "alimentação"],
     [["netflix", "spotify", "disney", "hbo", "amazon prime", "youtube", "apple music", "deezer", "globoplay"], "streaming"],
     [["farmácia", "drogaria", "droga", "saúde", "hospital", "clínica", "médico", "dentista", "laboratório"], "saúde"],
-    [["posto", "combustível", "gasolina", "etanol", "diesel", "shell", "ipiranga", "br distribuidora"], "combustível"],
+    [["posto", "combustível", "gasolina", "etanol", "diesel", "shell", "ipiranga", "br distribuidora", "autoposto"], "combustível"],
     [["luz", "energia", "cpfl", "enel", "eletropaulo", "cemig", "água", "saneamento", "sabesp", "gás", "telefone", "internet", "claro", "vivo", "tim", "oi"], "utilidades"],
     [["escola", "faculdade", "curso", "udemy", "alura", "mensalidade"], "educação"],
-    [["aluguel", "condomínio", "iptu", "imóvel"], "moradia"],
+    [["aluguel", "condomínio", "iptu", "imóvel", "imoveis", "imobili"], "moradia"],
     [["pix", "transferência", "ted", "doc"], "transferência"],
     [["salário", "pagamento", "remuneração", "bonificação", "bônus", "férias", "13"], "salário"],
+    [["cinemark", "cinema", "ingresso", "teatro", "show", "lazer"], "lazer"],
+    [["boleto"], "boleto"],
+    [["crédito consig", "empréstimo", "financiamento", "bb crédito"], "empréstimo"],
   ];
   for (const [keywords, category] of rules) {
     if (keywords.some((k) => d.includes(k))) return category;
@@ -27,14 +30,149 @@ function inferCategory(description: string): string | null {
   return null;
 }
 
-// Parse CSV content
+interface ParsedTransaction {
+  date: string;
+  description: string;
+  amount: number;
+  type: "income" | "expense";
+}
+
+// ============================================================
+// PARSER: Banco do Brasil fixed-width TXT statements
+// Format: multi-line, date line + indented detail line
+// Value suffix: D = debit, C = credit
+// ============================================================
+function parseBBTextStatement(text: string): {
+  transactions: ParsedTransaction[];
+  bankInfo: { bankName: string | null; agencia: string | null; conta: string | null };
+  finalBalance: number | null;
+} {
+  // Normalize encoding issues and line endings
+  const raw = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  const lines = raw.split("\n");
+
+  // Extract bank info from header
+  let bankName: string | null = null;
+  let agencia: string | null = null;
+  let conta: string | null = null;
+  let finalBalance: number | null = null;
+
+  // Scan header (first ~10 lines)
+  const headerText = lines.slice(0, 10).join(" ");
+  if (/banco do brasil|sisbb/i.test(headerText)) bankName = "Banco do Brasil";
+
+  for (const line of lines.slice(0, 10)) {
+    const agMatch = line.match(/ag[eêě]ncia[:\s]*(\d[\d\-\.]*)/i);
+    if (agMatch) agencia = agMatch[1].trim();
+    const ctMatch = line.match(/conta[:\s]*(\d[\d\-\.]*)/i);
+    if (ctMatch) conta = ctMatch[1].trim();
+  }
+
+  // Find the final "Saldo" line
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const l = lines[i].trim();
+    if (/^saldo\b/i.test(l) && !/saldo anterior/i.test(l) && !/saldo previsto/i.test(l)) {
+      const balMatch = l.match(/([\d.,]+)\s*([CD])\s*$/);
+      if (balMatch) {
+        const val = parseFloat(balMatch[1].replace(/\./g, "").replace(",", "."));
+        finalBalance = balMatch[2] === "D" ? -val : val;
+      }
+      break;
+    }
+  }
+
+  const transactions: ParsedTransaction[] = [];
+  const dateRegex = /^(\d{2}\/\d{2}\/\d{4})/;
+  // Skip internal movements and balance lines
+  const skipPatterns = /saldo anterior|saldo do dia|bb rende f|rende facil|lan[çc]amentos\s*futuros/i;
+  let pastFutureLine = false;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+
+    // Stop processing after "Lançamentos Futuros"
+    if (/lan[çc]amentos\s*futuros/i.test(line)) {
+      pastFutureLine = true;
+    }
+    if (pastFutureLine) continue;
+
+    const dateMatch = line.match(dateRegex);
+    if (!dateMatch) continue;
+
+    // Skip balance/internal lines
+    if (skipPatterns.test(line)) continue;
+
+    // Extract value with D/C indicator
+    const valueMatch = line.match(/([\d.,]+)\s+([CD])\s*$/);
+    if (!valueMatch) continue;
+
+    const rawVal = valueMatch[1].replace(/\./g, "").replace(",", ".");
+    const amount = parseFloat(rawVal);
+    if (isNaN(amount) || amount === 0) continue;
+
+    const isCredit = valueMatch[2] === "C";
+
+    // Extract histórico (operation type) from the main line
+    // Format: "dd/mm/yyyy [ag.org]  Histórico  Documento  Valor D/C"
+    // Remove date, agency, and value portions to get the middle
+    const withoutDate = line.substring(10).trim();
+    // Remove agency if present (pattern: 0000-0)
+    const withoutAgency = withoutDate.replace(/^\d{4}-\d\s*/, "").trim();
+    // The histórico is before the documento number; extract it
+    // Documento is typically a number block before the value
+    const historicoParts = withoutAgency.split(/\s{2,}/);
+    const historico = historicoParts[0]?.trim() || "";
+
+    // Look for detail line (next line, indented, no date)
+    let detail = "";
+    if (i + 1 < lines.length) {
+      const nextLine = lines[i + 1];
+      if (nextLine && !dateRegex.test(nextLine.trim()) && nextLine.trim().length > 0) {
+        // Detail line: remove leading spaces and timestamps like "02/01 12:12"
+        detail = nextLine.trim().replace(/^\d{2}\/\d{2}\s+\d{2}:\d{2}\s*/, "").trim();
+        // Also remove "DE <name> NNN/NNN" patterns for scheduled pix
+        detail = detail.replace(/^DE\s+/i, "").replace(/\s+\d{3}\/\d{3}\s*$/, "").trim();
+      }
+    }
+
+    // Build description: combine histórico + detail
+    let description = historico;
+    if (detail && detail.toLowerCase() !== "rende facil") {
+      description = detail ? `${historico} - ${detail}` : historico;
+    }
+
+    // Determine type
+    const descLower = description.toLowerCase();
+    const isReturn = /devolv|estorn|devolu/i.test(descLower);
+    let txType: "income" | "expense";
+    if (isReturn) {
+      txType = "income";
+    } else if (isCredit) {
+      txType = "income";
+    } else {
+      txType = "expense";
+    }
+
+    // Convert date
+    const [d, m, y] = dateMatch[1].split("/");
+    const isoDate = `${y}-${m}-${d}`;
+
+    transactions.push({ date: isoDate, description, amount, type: txType });
+  }
+
+  return { transactions, bankInfo: { bankName, agencia, conta }, finalBalance };
+}
+
+// ============================================================
+// PARSER: Generic CSV/semicolon-delimited statements
+// ============================================================
 function parseCSV(text: string): Array<Record<string, string>> {
   const lines = text.split(/\r?\n/).filter((l) => l.trim());
   if (lines.length < 2) return [];
-  
+
   const delimiter = lines[0].includes(";") ? ";" : ",";
   const headers = lines[0].split(delimiter).map((h) => h.trim().replace(/"/g, "").toLowerCase());
-  
+
   return lines.slice(1).map((line) => {
     const values = line.split(delimiter).map((v) => v.trim().replace(/"/g, ""));
     const row: Record<string, string> = {};
@@ -43,13 +181,7 @@ function parseCSV(text: string): Array<Record<string, string>> {
   });
 }
 
-// Normalize transaction data from different bank formats
-function normalizeTransactions(rows: Array<Record<string, string>>): Array<{
-  date: string;
-  description: string;
-  amount: number;
-  type: "income" | "expense";
-}> {
+function normalizeCSVTransactions(rows: Array<Record<string, string>>): ParsedTransaction[] {
   return rows
     .map((row) => {
       const dateKey = Object.keys(row).find((k) => /data|date|dt|dia/.test(k));
@@ -60,7 +192,6 @@ function normalizeTransactions(rows: Array<Record<string, string>>): Array<{
 
       let rawAmount = row[amountKey].replace(/[R$\s]/g, "").trim();
       let amount: number;
-      
       if (rawAmount.includes(",")) {
         rawAmount = rawAmount.replace(/\./g, "").replace(",", ".");
         amount = parseFloat(rawAmount);
@@ -92,13 +223,20 @@ function normalizeTransactions(rows: Array<Record<string, string>>): Array<{
         type: txType,
       };
     })
-    .filter(Boolean) as any;
+    .filter(Boolean) as ParsedTransaction[];
 }
 
-// Try to extract bank identification from AI-parsed header info
+// Detect if text content is a BB fixed-width statement
+function isBBFixedWidthStatement(text: string): boolean {
+  const upper = text.slice(0, 500).toUpperCase();
+  return /SISBB|BANCO DO BRASIL/i.test(upper) &&
+    /DATA\s+.*HIST[OÓ]RICO|SALDO ANTERIOR|EXTRATO DE CONTA/i.test(upper);
+}
+
+// Try to extract bank info from header text
 function extractBankInfo(headerText: string): { bankName: string | null; agencia: string | null; conta: string | null } {
   const bankPatterns: [RegExp, string][] = [
-    [/banco do brasil|bb\b/i, "Banco do Brasil"],
+    [/banco do brasil|bb\b|sisbb/i, "Banco do Brasil"],
     [/itaú|itau/i, "Itaú"],
     [/bradesco/i, "Bradesco"],
     [/santander/i, "Santander"],
@@ -121,13 +259,10 @@ function extractBankInfo(headerText: string): { bankName: string | null; agencia
 
   let bankName: string | null = null;
   for (const [pattern, name] of bankPatterns) {
-    if (pattern.test(headerText)) {
-      bankName = name;
-      break;
-    }
+    if (pattern.test(headerText)) { bankName = name; break; }
   }
 
-  const agenciaMatch = headerText.match(/ag[eê]ncia[:\s]*(\d[\d\-\.xX]*)/i);
+  const agenciaMatch = headerText.match(/ag[eêě]ncia[:\s]*(\d[\d\-\.xX]*)/i);
   const contaMatch = headerText.match(/conta[:\s]*(\d[\d\-\.xX]*)/i);
 
   return {
@@ -168,20 +303,21 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const { fileContent, fileName, accountName, isPdf } = body;
 
-    if (!fileContent) {
+    if (!fileContent || typeof fileContent !== "string") {
       return new Response(JSON.stringify({ error: "Conteúdo do arquivo não fornecido" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    let csvContent: string;
+    let transactions: ParsedTransaction[] = [];
     let extractedBankInfo: { bankName: string | null; agencia: string | null; conta: string | null } = {
       bankName: null, agencia: null, conta: null
     };
     let finalBalance: number | null = null;
 
     if (isPdf) {
+      // ---- PDF: use AI to extract ----
       const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
       if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY não configurada");
 
@@ -196,41 +332,27 @@ Deno.serve(async (req) => {
           messages: [
             {
               role: "system",
-              content: `You are a bank statement OCR parser for Brazilian bank statements. You must extract TWO things:
+              content: `You are a bank statement OCR parser for Brazilian bank statements. Extract TWO things:
 
-1. HEADER INFO: On the FIRST line, output a JSON object with bank identification:
-{"banco":"<bank name>","agencia":"<agency number or null>","conta":"<account number or null>","saldo_final":<final balance as number or null>}
+1. HEADER INFO: First line = JSON: {"banco":"<name>","agencia":"<num or null>","conta":"<num or null>","saldo_final":<number or null>}
 
-2. TRANSACTIONS CSV: Starting from the SECOND line, output CSV with semicolon delimiter.
+2. TRANSACTIONS CSV: From second line, semicolon-delimited.
+Headers: data;descricao;valor
 
-HEADERS (exactly, on the second line):
-data;descricao;valor
-
-CRITICAL RULES FOR VALOR:
-- Use DOT as decimal separator. NEVER omit decimals.
-- Brazilian statements use COMMA as decimal separator (e.g. "37,00" = 37.00)
-- "1.500,00" = 1500.00, "3.000,00" = 3000.00
-- Negative for debits/expenses (Pix Enviado, Compra, Pagamento, Transferência enviada)
-- Positive for credits/income (Pix Recebido, Transferência recebida, Salário, Crédito, Depósito)
-- "Pix-Envio devolvido" or "devolvido" or "devolução" or "estorno" = POSITIVE (money returned)
-- NEVER multiply values by 100.
-- Ignore "Saldo do dia" or balance lines - only extract actual transactions.
-- But DO read the LAST "Saldo" or "Saldo Final" on the statement and put it in saldo_final in the header JSON.
-
-OTHER RULES:
-- data: dd/mm/yyyy format
-- descricao: transaction description exactly as shown
-- No currency symbols (R$), no quotes, no extra columns
-- Return ONLY the JSON header line + CSV, no explanation, no markdown`
+RULES FOR VALOR:
+- DOT decimal separator. "1.500,00" → 1500.00
+- Negative for debits (Pix Enviado, Compra, Pagamento, Débito)
+- Positive for credits (Pix Recebido, Transferência recebida, Salário, Crédito)
+- "devolvido"/"estorno" = POSITIVE
+- Skip "Saldo do dia" / balance lines. Read last "Saldo Final" for saldo_final.
+- data: dd/mm/yyyy. No R$, no quotes.
+- Return ONLY JSON header + CSV. No markdown.`
             },
             {
               role: "user",
               content: [
-                {
-                  type: "image_url",
-                  image_url: { url: `data:application/pdf;base64,${fileContent}` }
-                },
-                { type: "text", text: "Extract the bank header info and all transactions from this bank statement." }
+                { type: "image_url", image_url: { url: `data:application/pdf;base64,${fileContent}` } },
+                { type: "text", text: "Extract bank header info and all transactions." }
               ]
             }
           ],
@@ -238,74 +360,65 @@ OTHER RULES:
       });
 
       if (!aiResp.ok) {
-        const errText = await aiResp.text();
-        console.error("Gemini PDF error:", aiResp.status, errText);
+        console.error("Gemini PDF error:", aiResp.status, await aiResp.text());
         throw new Error("Erro ao processar PDF com IA");
       }
 
       const aiData = await aiResp.json();
-      let rawContent = (aiData.choices?.[0]?.message?.content || "").replace(/```csv\n?/g, "").replace(/```\n?/g, "").replace(/```json\n?/g, "").trim();
+      let rawContent = (aiData.choices?.[0]?.message?.content || "")
+        .replace(/```csv\n?/g, "").replace(/```\n?/g, "").replace(/```json\n?/g, "").trim();
 
-      // Parse header JSON from first line
-      const lines = rawContent.split("\n");
-      if (lines.length > 0) {
+      const aiLines = rawContent.split("\n");
+      let csvContent: string;
+
+      if (aiLines[0]?.trim().startsWith("{")) {
         try {
-          const headerLine = lines[0].trim();
-          if (headerLine.startsWith("{")) {
-            const headerJson = JSON.parse(headerLine);
-            extractedBankInfo = {
-              bankName: headerJson.banco || null,
-              agencia: headerJson.agencia || null,
-              conta: headerJson.conta || null,
-            };
-            if (headerJson.saldo_final != null && !isNaN(Number(headerJson.saldo_final))) {
-              finalBalance = Number(headerJson.saldo_final);
-            }
-            csvContent = lines.slice(1).join("\n").trim();
-          } else {
-            csvContent = rawContent;
-          }
-        } catch {
-          csvContent = rawContent;
-        }
+          const hj = JSON.parse(aiLines[0].trim());
+          extractedBankInfo = { bankName: hj.banco || null, agencia: hj.agencia || null, conta: hj.conta || null };
+          if (hj.saldo_final != null && !isNaN(Number(hj.saldo_final))) finalBalance = Number(hj.saldo_final);
+        } catch { /* ignore */ }
+        csvContent = aiLines.slice(1).join("\n").trim();
       } else {
         csvContent = rawContent;
       }
 
       if (!csvContent || csvContent.split("\n").length < 2) {
         return new Response(JSON.stringify({ error: "Não foi possível extrair transações do PDF." }), {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
+
+      const rows = parseCSV(csvContent);
+      transactions = normalizeCSVTransactions(rows);
+
     } else {
-      csvContent = fileContent;
-      // For CSV files, try to extract bank info from the first few lines
-      const headerLines = fileContent.split("\n").slice(0, 5).join(" ");
-      extractedBankInfo = extractBankInfo(headerLines);
+      // ---- TEXT/CSV: detect format ----
+      if (isBBFixedWidthStatement(fileContent)) {
+        // Banco do Brasil fixed-width TXT
+        const result = parseBBTextStatement(fileContent);
+        transactions = result.transactions;
+        extractedBankInfo = result.bankInfo;
+        finalBalance = result.finalBalance;
+        console.log(`BB parser: ${transactions.length} transactions, balance=${finalBalance}`);
+      } else {
+        // Generic CSV
+        const headerLines = fileContent.split("\n").slice(0, 5).join(" ");
+        extractedBankInfo = extractBankInfo(headerLines);
+        const rows = parseCSV(fileContent);
+        transactions = normalizeCSVTransactions(rows);
+      }
     }
 
-    // Parse CSV/TSV content
-    const rows = parseCSV(csvContent);
-    if (rows.length === 0) {
-      return new Response(JSON.stringify({ error: "Não foi possível ler o extrato. Verifique o formato." }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    const transactions = normalizeTransactions(rows);
     if (transactions.length === 0) {
       return new Response(JSON.stringify({ error: "Nenhuma transação encontrada no arquivo." }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    // Determine account name: priority is user-provided > AI-extracted > filename
+    // Determine account name
     const resolvedBankName = accountName || extractedBankInfo.bankName || fileName?.replace(/\.[^.]+$/, "") || "Banco importado";
 
-    // Find or create the account - try matching by name, or by extracted account number
+    // Find or create account
     let { data: account } = await supabase
       .from("accounts")
       .select("id, balance")
@@ -323,7 +436,7 @@ OTHER RULES:
       account = newAccount;
     }
 
-    // Get existing transactions to avoid duplicates
+    // Check for duplicates
     const { data: existingTx = [] } = await supabase
       .from("transactions")
       .select("description, amount, created_at, type")
@@ -334,13 +447,12 @@ OTHER RULES:
       (existingTx || []).map((t: any) => `${t.description}|${t.amount}|${t.type}|${t.created_at?.slice(0, 10)}`)
     );
 
-    // Filter new transactions
     const newTxs = transactions.filter((tx) => {
       const key = `${tx.description}|${tx.amount}|${tx.type}|${tx.date}`;
       return !existingSet.has(key);
     });
 
-    // Insert new transactions
+    // Insert
     let inserted = 0;
     let categorized = 0;
     let uncategorized = 0;
@@ -359,7 +471,7 @@ OTHER RULES:
           category,
           created_at: tx.date ? new Date(tx.date).toISOString() : new Date().toISOString(),
           is_private: false,
-          source: 'import',
+          source: "import",
         };
       });
 
@@ -371,52 +483,34 @@ OTHER RULES:
       }
     }
 
-    // CRITICAL: Balance is a STATE variable, not an accumulator.
-    // If we extracted a final balance from the statement, use it directly.
-    // Otherwise, find the latest transaction date and calculate from transactions.
+    // Update balance
     if (finalBalance !== null) {
-      // Use the extracted final balance directly as the account's current balance
-      const { error: balErr } = await supabase
-        .from("accounts")
-        .update({ balance: finalBalance })
-        .eq("id", account!.id);
-      if (balErr) console.error("Error updating balance:", balErr);
+      await supabase.from("accounts").update({ balance: finalBalance }).eq("id", account!.id);
     } else {
-      // No explicit balance found - recalculate from transactions as fallback
       await supabase.rpc("recalculate_account_balance", { _account_id: account!.id });
     }
 
-    // Log activity
+    // Log
     await supabase.from("activity_logs").insert({
       user_id: user.id,
       action_type: "import",
       entity_type: "statement",
       details: {
-        fileName,
-        bankName: resolvedBankName,
-        extractedBank: extractedBankInfo,
-        totalInFile: transactions.length,
-        inserted,
+        fileName, bankName: resolvedBankName, extractedBank: extractedBankInfo,
+        totalInFile: transactions.length, inserted,
         duplicatesSkipped: transactions.length - newTxs.length,
-        categorized,
-        uncategorized,
-        finalBalance,
+        categorized, uncategorized, finalBalance,
       },
       source: "upload",
     });
 
     return new Response(
       JSON.stringify({
-        success: true,
-        bankName: resolvedBankName,
-        accountId: account!.id,
-        totalInFile: transactions.length,
-        inserted,
+        success: true, bankName: resolvedBankName, accountId: account!.id,
+        totalInFile: transactions.length, inserted,
         duplicatesSkipped: transactions.length - newTxs.length,
-        categorized,
-        uncategorized,
-        detectedBank: extractedBankInfo.bankName,
-        finalBalance,
+        categorized, uncategorized,
+        detectedBank: extractedBankInfo.bankName, finalBalance,
       }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
