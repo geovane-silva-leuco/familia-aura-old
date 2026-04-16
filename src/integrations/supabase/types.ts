@@ -470,8 +470,11 @@ export type Database = {
           created_at: string
           description: string
           id: string
+          installment_amount: number | null
+          installments: number | null
           interest_rate: number | null
           is_active: boolean
+          loan_type: string | null
           paid_amount: number
           total_amount: number
           updated_at: string
@@ -482,8 +485,11 @@ export type Database = {
           created_at?: string
           description: string
           id?: string
+          installment_amount?: number | null
+          installments?: number | null
           interest_rate?: number | null
           is_active?: boolean
+          loan_type?: string | null
           paid_amount?: number
           total_amount: number
           updated_at?: string
@@ -494,8 +500,11 @@ export type Database = {
           created_at?: string
           description?: string
           id?: string
+          installment_amount?: number | null
+          installments?: number | null
           interest_rate?: number | null
           is_active?: boolean
+          loan_type?: string | null
           paid_amount?: number
           total_amount?: number
           updated_at?: string
