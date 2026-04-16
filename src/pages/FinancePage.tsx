@@ -988,22 +988,83 @@ const FinancePage = () => {
 
       {/* Loan Dialog */}
       <Dialog open={loanDialogOpen} onOpenChange={setLoanDialogOpen}>
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>Registrar empréstimo</DialogTitle></DialogHeader>
           <div className="mt-4 space-y-4">
             <div className="space-y-2">
+              <Label>Tipo</Label>
+              <Select onValueChange={(v: 'traditional' | 'pix_cartao') => setLoanType(v)} value={loanType}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="traditional">Empréstimo / Financiamento</SelectItem>
+                  <SelectItem value="pix_cartao">Pix com Cartão</SelectItem>
+                </SelectContent>
+              </Select>
+              {loanType === 'pix_cartao' && (
+                <p className="text-xs text-muted-foreground">Cartão credita na conta, debita para pagar o pix. Informe o valor do pix e a taxa cobrada. Sempre parcela única.</p>
+              )}
+            </div>
+            <div className="space-y-2">
               <Label>Descrição</Label>
-              <Input value={loanDescription} onChange={(e) => setLoanDescription(e.target.value)} placeholder="Ex: Financiamento carro, Empréstimo pessoal" />
+              <Input value={loanDescription} onChange={(e) => setLoanDescription(e.target.value)} placeholder={loanType === 'pix_cartao' ? 'Ex: Pix cartão Nubank' : 'Ex: Financiamento carro'} />
             </div>
             <div className="space-y-2">
-              <Label>Valor total a pagar (R$)</Label>
-              <Input type="number" step="0.01" value={loanTotalAmount} onChange={(e) => setLoanTotalAmount(e.target.value)} placeholder="Ex: 50000.00" />
+              <Label>{loanType === 'pix_cartao' ? 'Valor do Pix (R$)' : 'Valor total (R$)'}</Label>
+              <Input type="number" step="0.01" value={loanTotalAmount} onChange={(e) => setLoanTotalAmount(e.target.value)} placeholder="Ex: 5000.00" />
             </div>
-            <div className="space-y-2">
-              <Label>Taxa de juros total (%)</Label>
-              <Input type="number" step="0.1" value={loanInterestRate} onChange={(e) => setLoanInterestRate(e.target.value)} placeholder="Ex: 12.5" />
-              <p className="text-xs text-muted-foreground">Percentual de juros sobre o valor total</p>
-            </div>
+
+            {loanType === 'traditional' && (
+              <>
+                <div className="space-y-2">
+                  <Label>Quantidade de parcelas</Label>
+                  <Input type="number" min="1" step="1" value={loanInstallments} onChange={(e) => setLoanInstallments(e.target.value)} placeholder="Ex: 12" />
+                </div>
+                <div className="space-y-2">
+                  <Label>Modo de cálculo</Label>
+                  <Select onValueChange={(v: 'rate' | 'installment') => setLoanCalcMode(v)} value={loanCalcMode}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="rate">Informar taxa de juros (%)</SelectItem>
+                      <SelectItem value="installment">Informar valor da parcela (R$)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                {loanCalcMode === 'rate' ? (
+                  <div className="space-y-2">
+                    <Label>Taxa de juros total (%)</Label>
+                    <Input type="number" step="0.1" value={loanInterestRate} onChange={(e) => setLoanInterestRate(e.target.value)} placeholder="Ex: 12.5" />
+                    {loanTotalAmount && loanInstallments && loanInterestRate && (
+                      <p className="text-xs text-muted-foreground">
+                        Parcela estimada: {formatCurrency((parseFloat(loanTotalAmount) * (1 + parseFloat(loanInterestRate) / 100)) / Math.max(parseInt(loanInstallments), 1))}
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <Label>Valor da parcela (R$)</Label>
+                    <Input type="number" step="0.01" value={loanInstallmentAmount} onChange={(e) => setLoanInstallmentAmount(e.target.value)} placeholder="Ex: 450.00" />
+                    {loanTotalAmount && loanInstallments && loanInstallmentAmount && (
+                      <p className="text-xs text-muted-foreground">
+                        Taxa calculada: {(((parseFloat(loanInstallmentAmount) * Math.max(parseInt(loanInstallments), 1) - parseFloat(loanTotalAmount)) / parseFloat(loanTotalAmount)) * 100).toFixed(2)}%
+                      </p>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+
+            {loanType === 'pix_cartao' && (
+              <div className="space-y-2">
+                <Label>Taxa / custo (%)</Label>
+                <Input type="number" step="0.1" value={loanInterestRate} onChange={(e) => setLoanInterestRate(e.target.value)} placeholder="Ex: 3.5" />
+                {loanTotalAmount && loanInterestRate && (
+                  <p className="text-xs text-muted-foreground">
+                    Total a pagar: {formatCurrency(parseFloat(loanTotalAmount) * (1 + parseFloat(loanInterestRate) / 100))}
+                  </p>
+                )}
+              </div>
+            )}
+
             <div className="space-y-2">
               <Label>Conta vinculada</Label>
               <Select onValueChange={setLoanAccountId} value={loanAccountId}>
@@ -1019,7 +1080,7 @@ const FinancePage = () => {
               onClick={() => createLoan.mutate()}
               disabled={!loanDescription.trim() || !loanTotalAmount || createLoan.isPending}
             >
-              Registrar empréstimo
+              Registrar {loanType === 'pix_cartao' ? 'pix com cartão' : 'empréstimo'}
             </Button>
           </div>
         </DialogContent>
