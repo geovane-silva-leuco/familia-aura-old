@@ -321,13 +321,34 @@ const FinancePage = () => {
       if (!user || !loanDescription.trim() || !loanTotalAmount) return;
       const totalAmount = parseFloat(loanTotalAmount);
       if (isNaN(totalAmount) || totalAmount <= 0) throw new Error('Valor total inválido');
-      const interestRate = parseFloat(loanInterestRate) || 0;
+      const installments = Math.max(parseInt(loanInstallments) || 1, 1);
+      let interestRate = 0;
+      let installmentAmount = 0;
+
+      if (loanType === 'pix_cartao') {
+        // Pix com cartão: always 1 installment, the interest is the fee
+        interestRate = parseFloat(loanInterestRate) || 0;
+        installmentAmount = totalAmount + (totalAmount * interestRate / 100);
+      } else if (loanCalcMode === 'rate') {
+        interestRate = parseFloat(loanInterestRate) || 0;
+        const totalWithInterest = totalAmount * (1 + interestRate / 100);
+        installmentAmount = installments > 0 ? totalWithInterest / installments : totalWithInterest;
+      } else {
+        // calc from installment amount
+        installmentAmount = parseFloat(loanInstallmentAmount) || 0;
+        const totalPaid = installmentAmount * installments;
+        interestRate = totalAmount > 0 ? ((totalPaid - totalAmount) / totalAmount) * 100 : 0;
+      }
+
       const { error } = await supabase.from('loans').insert({
         user_id: user.id,
         description: loanDescription.trim(),
         total_amount: totalAmount,
         interest_rate: interestRate,
         account_id: loanAccountId === 'none' ? null : loanAccountId,
+        installments: loanType === 'pix_cartao' ? 1 : installments,
+        installment_amount: installmentAmount,
+        loan_type: loanType,
       } as any);
       if (error) throw error;
     },
@@ -339,6 +360,10 @@ const FinancePage = () => {
       setLoanTotalAmount('');
       setLoanInterestRate('');
       setLoanAccountId('none');
+      setLoanInstallments('1');
+      setLoanInstallmentAmount('');
+      setLoanType('traditional');
+      setLoanCalcMode('rate');
     },
     onError: (e: any) => toast.error(e.message),
   });
