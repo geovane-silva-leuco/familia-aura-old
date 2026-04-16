@@ -33,7 +33,7 @@ export const StatementUpload = () => {
   const readFileContent = async (file: File): Promise<{ content: string; isPdf: boolean }> => {
     const ext = file.name.split('.').pop()?.toLowerCase();
 
-    if (ext === 'csv') {
+    if (ext === 'csv' || ext === 'txt') {
       return { content: await file.text(), isPdf: false };
     }
 
@@ -52,7 +52,7 @@ export const StatementUpload = () => {
       return { content: base64, isPdf: true };
     }
 
-    throw new Error('Formato não suportado. Use PDF, CSV, XLS ou XLSX.');
+    throw new Error('Formato não suportado. Use PDF, CSV, TXT, XLS ou XLSX.');
   };
 
   const handleUpload = async () => {
@@ -167,11 +167,11 @@ export const StatementUpload = () => {
               <Input
                 ref={fileRef}
                 type="file"
-                accept=".csv,.xls,.xlsx,.pdf"
+                accept=".csv,.txt,.xls,.xlsx,.pdf"
                 className="mt-1"
                 onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
               />
-              <p className="text-xs text-muted-foreground mt-1">Formatos: PDF, CSV, XLS, XLSX</p>
+              <p className="text-xs text-muted-foreground mt-1">Formatos: PDF, CSV, TXT, XLS, XLSX</p>
             </div>
 
             <div>
