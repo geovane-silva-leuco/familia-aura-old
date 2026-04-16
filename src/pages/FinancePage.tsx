@@ -40,7 +40,8 @@ const accountIcons: Record<string, any> = {
 const DEFAULT_CATEGORIES = [
   'alimentação', 'transporte', 'moradia', 'saúde', 'educação',
   'streaming', 'combustível', 'utilidades', 'lazer', 'vestuário',
-  'transferência', 'salário', 'investimento', 'empréstimo', 'outros',
+  'transferência', 'salário', 'investimento', 'empréstimo', 'taxas',
+  'pix com cartão', 'outros',
 ];
 
 const FinancePage = () => {
@@ -94,6 +95,10 @@ const FinancePage = () => {
   const [loanTotalAmount, setLoanTotalAmount] = useState('');
   const [loanInterestRate, setLoanInterestRate] = useState('');
   const [loanAccountId, setLoanAccountId] = useState('none');
+  const [loanInstallments, setLoanInstallments] = useState('1');
+  const [loanInstallmentAmount, setLoanInstallmentAmount] = useState('');
+  const [loanType, setLoanType] = useState<'traditional' | 'pix_cartao'>('traditional');
+  const [loanCalcMode, setLoanCalcMode] = useState<'rate' | 'installment'>('rate');
 
   // Custom categories query
   const { data: customCategories = [] } = useQuery({
@@ -316,13 +321,34 @@ const FinancePage = () => {
       if (!user || !loanDescription.trim() || !loanTotalAmount) return;
       const totalAmount = parseFloat(loanTotalAmount);
       if (isNaN(totalAmount) || totalAmount <= 0) throw new Error('Valor total inválido');
-      const interestRate = parseFloat(loanInterestRate) || 0;
+      const installments = Math.max(parseInt(loanInstallments) || 1, 1);
+      let interestRate = 0;
+      let installmentAmount = 0;
+
+      if (loanType === 'pix_cartao') {
+        // Pix com cartão: always 1 installment, the interest is the fee
+        interestRate = parseFloat(loanInterestRate) || 0;
+        installmentAmount = totalAmount + (totalAmount * interestRate / 100);
+      } else if (loanCalcMode === 'rate') {
+        interestRate = parseFloat(loanInterestRate) || 0;
+        const totalWithInterest = totalAmount * (1 + interestRate / 100);
+        installmentAmount = installments > 0 ? totalWithInterest / installments : totalWithInterest;
+      } else {
+        // calc from installment amount
+        installmentAmount = parseFloat(loanInstallmentAmount) || 0;
+        const totalPaid = installmentAmount * installments;
+        interestRate = totalAmount > 0 ? ((totalPaid - totalAmount) / totalAmount) * 100 : 0;
+      }
+
       const { error } = await supabase.from('loans').insert({
         user_id: user.id,
         description: loanDescription.trim(),
         total_amount: totalAmount,
         interest_rate: interestRate,
         account_id: loanAccountId === 'none' ? null : loanAccountId,
+        installments: loanType === 'pix_cartao' ? 1 : installments,
+        installment_amount: installmentAmount,
+        loan_type: loanType,
       } as any);
       if (error) throw error;
     },
@@ -334,6 +360,10 @@ const FinancePage = () => {
       setLoanTotalAmount('');
       setLoanInterestRate('');
       setLoanAccountId('none');
+      setLoanInstallments('1');
+      setLoanInstallmentAmount('');
+      setLoanType('traditional');
+      setLoanCalcMode('rate');
     },
     onError: (e: any) => toast.error(e.message),
   });
@@ -384,6 +414,19 @@ const FinancePage = () => {
   // Calculate paid amount for loans from transactions with category 'empréstimo'
   const loanTransactions = transactions.filter(t => t.category === 'empréstimo' && t.type === 'expense');
   const totalLoanPayments = loanTransactions.reduce((s, t) => s + Number(t.amount), 0);
+
+  // Taxas summary (taxas category + pix com cartão fees)
+  const taxasSummary = useMemo(() => {
+    const taxaTxs = transactions.filter(t => t.category === 'taxas' && t.type === 'expense');
+    const pixCartaoTxs = transactions.filter(t => t.category === 'pix com cartão' && t.type === 'expense');
+    const totalTaxas = taxaTxs.reduce((s, t) => s + Number(t.amount), 0);
+    const totalPixCartao = pixCartaoTxs.reduce((s, t) => s + Number(t.amount), 0);
+    const loanFees = loans.reduce((s: number, l: any) => {
+      const rate = Number(l.interest_rate) / 100;
+      return s + (Number(l.total_amount) * rate);
+    }, 0);
+    return { totalTaxas, totalPixCartao, loanFees, total: totalTaxas + totalPixCartao + loanFees };
+  }, [transactions, loans]);
 
   return (
     <div className="relative h-full overflow-hidden bg-background">
@@ -514,6 +557,40 @@ const FinancePage = () => {
                           <p className="text-xs text-muted-foreground">Empréstimos</p>
                           <p className="text-lg font-extrabold text-foreground">{loanSummary.count}</p>
                         </div>
+                      </div>
+                    </Card>
+                  )}
+
+                  {/* Taxas summary card */}
+                  {taxasSummary.total > 0 && (
+                    <Card className="rounded-2xl border border-border/70 bg-card/95 p-4 shadow-soft">
+                      <div className="flex items-center gap-2 mb-3">
+                        <CreditCard className="h-4 w-4 text-accent" />
+                        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-muted-foreground">Taxas e custos</p>
+                      </div>
+                      <div className="grid gap-3 grid-cols-2 md:grid-cols-4">
+                        <div>
+                          <p className="text-xs text-muted-foreground">Total taxas</p>
+                          <p className="text-lg font-extrabold text-finance-negative">{formatCurrency(taxasSummary.total)}</p>
+                        </div>
+                        {taxasSummary.totalTaxas > 0 && (
+                          <div>
+                            <p className="text-xs text-muted-foreground">Taxas bancárias</p>
+                            <p className="text-lg font-extrabold text-foreground">{formatCurrency(taxasSummary.totalTaxas)}</p>
+                          </div>
+                        )}
+                        {taxasSummary.totalPixCartao > 0 && (
+                          <div>
+                            <p className="text-xs text-muted-foreground">Pix com Cartão</p>
+                            <p className="text-lg font-extrabold text-foreground">{formatCurrency(taxasSummary.totalPixCartao)}</p>
+                          </div>
+                        )}
+                        {taxasSummary.loanFees > 0 && (
+                          <div>
+                            <p className="text-xs text-muted-foreground">Juros empréstimos</p>
+                            <p className="text-lg font-extrabold text-foreground">{formatCurrency(taxasSummary.loanFees)}</p>
+                          </div>
+                        )}
                       </div>
                     </Card>
                   )}
@@ -904,9 +981,18 @@ const FinancePage = () => {
                           <Card key={loan.id} className="rounded-2xl border border-border/70 bg-card/95 p-4 shadow-soft">
                             <div className="flex items-center justify-between mb-2">
                               <div>
-                                <p className="font-semibold text-foreground">{loan.description}</p>
+                                <div className="flex items-center gap-2">
+                                  <p className="font-semibold text-foreground">{loan.description}</p>
+                                  {loan.loan_type === 'pix_cartao' && (
+                                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-accent/15 text-accent font-medium">Pix Cartão</span>
+                                  )}
+                                </div>
                                 <p className="text-xs text-muted-foreground">
-                                  Juros: {Number(loan.interest_rate).toFixed(1)}% · Criado em {format(new Date(loan.created_at), 'dd/MM/yyyy')}
+                                  {loan.loan_type === 'pix_cartao'
+                                    ? `Taxa: ${Number(loan.interest_rate).toFixed(1)}%`
+                                    : `Juros: ${Number(loan.interest_rate).toFixed(1)}% · ${loan.installments || 1}x de ${formatCurrency(Number(loan.installment_amount || 0))}`
+                                  }
+                                  {' · '}{format(new Date(loan.created_at), 'dd/MM/yyyy')}
                                 </p>
                               </div>
                               <span className="text-lg font-extrabold text-finance-negative">{formatCurrency(remaining)}</span>
@@ -958,22 +1044,83 @@ const FinancePage = () => {
 
       {/* Loan Dialog */}
       <Dialog open={loanDialogOpen} onOpenChange={setLoanDialogOpen}>
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>Registrar empréstimo</DialogTitle></DialogHeader>
           <div className="mt-4 space-y-4">
             <div className="space-y-2">
+              <Label>Tipo</Label>
+              <Select onValueChange={(v: 'traditional' | 'pix_cartao') => setLoanType(v)} value={loanType}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="traditional">Empréstimo / Financiamento</SelectItem>
+                  <SelectItem value="pix_cartao">Pix com Cartão</SelectItem>
+                </SelectContent>
+              </Select>
+              {loanType === 'pix_cartao' && (
+                <p className="text-xs text-muted-foreground">Cartão credita na conta, debita para pagar o pix. Informe o valor do pix e a taxa cobrada. Sempre parcela única.</p>
+              )}
+            </div>
+            <div className="space-y-2">
               <Label>Descrição</Label>
-              <Input value={loanDescription} onChange={(e) => setLoanDescription(e.target.value)} placeholder="Ex: Financiamento carro, Empréstimo pessoal" />
+              <Input value={loanDescription} onChange={(e) => setLoanDescription(e.target.value)} placeholder={loanType === 'pix_cartao' ? 'Ex: Pix cartão Nubank' : 'Ex: Financiamento carro'} />
             </div>
             <div className="space-y-2">
-              <Label>Valor total a pagar (R$)</Label>
-              <Input type="number" step="0.01" value={loanTotalAmount} onChange={(e) => setLoanTotalAmount(e.target.value)} placeholder="Ex: 50000.00" />
+              <Label>{loanType === 'pix_cartao' ? 'Valor do Pix (R$)' : 'Valor total (R$)'}</Label>
+              <Input type="number" step="0.01" value={loanTotalAmount} onChange={(e) => setLoanTotalAmount(e.target.value)} placeholder="Ex: 5000.00" />
             </div>
-            <div className="space-y-2">
-              <Label>Taxa de juros total (%)</Label>
-              <Input type="number" step="0.1" value={loanInterestRate} onChange={(e) => setLoanInterestRate(e.target.value)} placeholder="Ex: 12.5" />
-              <p className="text-xs text-muted-foreground">Percentual de juros sobre o valor total</p>
-            </div>
+
+            {loanType === 'traditional' && (
+              <>
+                <div className="space-y-2">
+                  <Label>Quantidade de parcelas</Label>
+                  <Input type="number" min="1" step="1" value={loanInstallments} onChange={(e) => setLoanInstallments(e.target.value)} placeholder="Ex: 12" />
+                </div>
+                <div className="space-y-2">
+                  <Label>Modo de cálculo</Label>
+                  <Select onValueChange={(v: 'rate' | 'installment') => setLoanCalcMode(v)} value={loanCalcMode}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="rate">Informar taxa de juros (%)</SelectItem>
+                      <SelectItem value="installment">Informar valor da parcela (R$)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                {loanCalcMode === 'rate' ? (
+                  <div className="space-y-2">
+                    <Label>Taxa de juros total (%)</Label>
+                    <Input type="number" step="0.1" value={loanInterestRate} onChange={(e) => setLoanInterestRate(e.target.value)} placeholder="Ex: 12.5" />
+                    {loanTotalAmount && loanInstallments && loanInterestRate && (
+                      <p className="text-xs text-muted-foreground">
+                        Parcela estimada: {formatCurrency((parseFloat(loanTotalAmount) * (1 + parseFloat(loanInterestRate) / 100)) / Math.max(parseInt(loanInstallments), 1))}
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <Label>Valor da parcela (R$)</Label>
+                    <Input type="number" step="0.01" value={loanInstallmentAmount} onChange={(e) => setLoanInstallmentAmount(e.target.value)} placeholder="Ex: 450.00" />
+                    {loanTotalAmount && loanInstallments && loanInstallmentAmount && (
+                      <p className="text-xs text-muted-foreground">
+                        Taxa calculada: {(((parseFloat(loanInstallmentAmount) * Math.max(parseInt(loanInstallments), 1) - parseFloat(loanTotalAmount)) / parseFloat(loanTotalAmount)) * 100).toFixed(2)}%
+                      </p>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+
+            {loanType === 'pix_cartao' && (
+              <div className="space-y-2">
+                <Label>Taxa / custo (%)</Label>
+                <Input type="number" step="0.1" value={loanInterestRate} onChange={(e) => setLoanInterestRate(e.target.value)} placeholder="Ex: 3.5" />
+                {loanTotalAmount && loanInterestRate && (
+                  <p className="text-xs text-muted-foreground">
+                    Total a pagar: {formatCurrency(parseFloat(loanTotalAmount) * (1 + parseFloat(loanInterestRate) / 100))}
+                  </p>
+                )}
+              </div>
+            )}
+
             <div className="space-y-2">
               <Label>Conta vinculada</Label>
               <Select onValueChange={setLoanAccountId} value={loanAccountId}>
@@ -989,7 +1136,7 @@ const FinancePage = () => {
               onClick={() => createLoan.mutate()}
               disabled={!loanDescription.trim() || !loanTotalAmount || createLoan.isPending}
             >
-              Registrar empréstimo
+              Registrar {loanType === 'pix_cartao' ? 'pix com cartão' : 'empréstimo'}
             </Button>
           </div>
         </DialogContent>
