@@ -561,6 +561,40 @@ const FinancePage = () => {
                     </Card>
                   )}
 
+                  {/* Taxas summary card */}
+                  {taxasSummary.total > 0 && (
+                    <Card className="rounded-2xl border border-border/70 bg-card/95 p-4 shadow-soft">
+                      <div className="flex items-center gap-2 mb-3">
+                        <CreditCard className="h-4 w-4 text-accent" />
+                        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-muted-foreground">Taxas e custos</p>
+                      </div>
+                      <div className="grid gap-3 grid-cols-2 md:grid-cols-4">
+                        <div>
+                          <p className="text-xs text-muted-foreground">Total taxas</p>
+                          <p className="text-lg font-extrabold text-finance-negative">{formatCurrency(taxasSummary.total)}</p>
+                        </div>
+                        {taxasSummary.totalTaxas > 0 && (
+                          <div>
+                            <p className="text-xs text-muted-foreground">Taxas bancárias</p>
+                            <p className="text-lg font-extrabold text-foreground">{formatCurrency(taxasSummary.totalTaxas)}</p>
+                          </div>
+                        )}
+                        {taxasSummary.totalPixCartao > 0 && (
+                          <div>
+                            <p className="text-xs text-muted-foreground">Pix com Cartão</p>
+                            <p className="text-lg font-extrabold text-foreground">{formatCurrency(taxasSummary.totalPixCartao)}</p>
+                          </div>
+                        )}
+                        {taxasSummary.loanFees > 0 && (
+                          <div>
+                            <p className="text-xs text-muted-foreground">Juros empréstimos</p>
+                            <p className="text-lg font-extrabold text-foreground">{formatCurrency(taxasSummary.loanFees)}</p>
+                          </div>
+                        )}
+                      </div>
+                    </Card>
+                  )}
+
                   {/* Mode toggle + summary */}
                   <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                     <div className="inline-flex rounded-xl border border-border/70 bg-background p-1 shadow-soft">
