@@ -40,7 +40,8 @@ const accountIcons: Record<string, any> = {
 const DEFAULT_CATEGORIES = [
   'alimentação', 'transporte', 'moradia', 'saúde', 'educação',
   'streaming', 'combustível', 'utilidades', 'lazer', 'vestuário',
-  'transferência', 'salário', 'investimento', 'empréstimo', 'outros',
+  'transferência', 'salário', 'investimento', 'empréstimo', 'taxas',
+  'pix com cartão', 'outros',
 ];
 
 const FinancePage = () => {
