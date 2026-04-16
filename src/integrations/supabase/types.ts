@@ -184,6 +184,59 @@ export type Database = {
         }
         Relationships: []
       }
+      card_purchases: {
+        Row: {
+          card_id: string
+          category: string | null
+          created_at: string
+          description: string
+          id: string
+          installment_amount: number
+          installments: number
+          is_paid: boolean
+          purchase_date: string
+          total_amount: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          card_id: string
+          category?: string | null
+          created_at?: string
+          description?: string
+          id?: string
+          installment_amount?: number
+          installments?: number
+          is_paid?: boolean
+          purchase_date?: string
+          total_amount?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          card_id?: string
+          category?: string | null
+          created_at?: string
+          description?: string
+          id?: string
+          installment_amount?: number
+          installments?: number
+          is_paid?: boolean
+          purchase_date?: string
+          total_amount?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "card_purchases_card_id_fkey"
+            columns: ["card_id"]
+            isOneToOne: false
+            referencedRelation: "credit_cards"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       chat_folders: {
         Row: {
           created_at: string | null

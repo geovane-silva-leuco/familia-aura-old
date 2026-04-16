@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { format } from 'date-fns';
 import { Building2, CreditCard, Edit2, MessageCircle, PiggyBank, Plus, Sparkles, Wallet, X, Tag, Upload, Landmark, Lock, LockOpen } from 'lucide-react';
+import { CreditCardTab } from '@/components/finance/CreditCardTab';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
 import { toast } from 'sonner';
@@ -109,6 +110,8 @@ const FinancePage = () => {
     },
     enabled: !!user,
   });
+
+
 
 
   const { data: accounts = [] } = useQuery({
@@ -482,9 +485,10 @@ const FinancePage = () => {
 
               {/* Tabs: Dashboard / Contas / Lançamentos / Empréstimos */}
               <Tabs value={activeTab} onValueChange={setActiveTab}>
-                <TabsList className="grid w-full grid-cols-4 max-w-lg">
+                <TabsList className="grid w-full grid-cols-5 max-w-2xl">
                   <TabsTrigger value="dashboard" className="text-xs sm:text-sm">Dashboard</TabsTrigger>
                   <TabsTrigger value="accounts" className="text-xs sm:text-sm">Contas</TabsTrigger>
+                  <TabsTrigger value="cards" className="text-xs sm:text-sm">Cartões</TabsTrigger>
                   <TabsTrigger value="transactions" className="text-xs sm:text-sm">Lançamentos</TabsTrigger>
                   <TabsTrigger value="loans" className="text-xs sm:text-sm">Empréstimos</TabsTrigger>
                 </TabsList>
@@ -722,6 +726,11 @@ const FinancePage = () => {
                       </div>
                     </DialogContent>
                   </Dialog>
+                </TabsContent>
+
+                {/* Cards Tab */}
+                <TabsContent value="cards" className="mt-4">
+                  <CreditCardTab />
                 </TabsContent>
 
                 {/* Transactions Tab */}
