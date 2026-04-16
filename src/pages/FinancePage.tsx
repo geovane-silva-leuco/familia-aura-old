@@ -415,6 +415,19 @@ const FinancePage = () => {
   const loanTransactions = transactions.filter(t => t.category === 'empréstimo' && t.type === 'expense');
   const totalLoanPayments = loanTransactions.reduce((s, t) => s + Number(t.amount), 0);
 
+  // Taxas summary (taxas category + pix com cartão fees)
+  const taxasSummary = useMemo(() => {
+    const taxaTxs = transactions.filter(t => t.category === 'taxas' && t.type === 'expense');
+    const pixCartaoTxs = transactions.filter(t => t.category === 'pix com cartão' && t.type === 'expense');
+    const totalTaxas = taxaTxs.reduce((s, t) => s + Number(t.amount), 0);
+    const totalPixCartao = pixCartaoTxs.reduce((s, t) => s + Number(t.amount), 0);
+    const loanFees = loans.reduce((s: number, l: any) => {
+      const rate = Number(l.interest_rate) / 100;
+      return s + (Number(l.total_amount) * rate);
+    }, 0);
+    return { totalTaxas, totalPixCartao, loanFees, total: totalTaxas + totalPixCartao + loanFees };
+  }, [transactions, loans]);
+
   return (
     <div className="relative h-full overflow-hidden bg-background">
       <div className="h-full overflow-y-auto px-3 py-4 sm:px-4 md:px-6 md:py-6">
