@@ -34,7 +34,14 @@ export const StatementUpload = () => {
     const ext = file.name.split('.').pop()?.toLowerCase();
 
     if (ext === 'csv' || ext === 'txt') {
-      return { content: await file.text(), isPdf: false };
+      // Try UTF-8 first; if it has replacement chars, fall back to Latin-1
+      let text = await file.text();
+      if (text.includes('\uFFFD')) {
+        const buffer = await file.arrayBuffer();
+        const decoder = new TextDecoder('iso-8859-1');
+        text = decoder.decode(buffer);
+      }
+      return { content: text, isPdf: false };
     }
 
     if (ext === 'xlsx' || ext === 'xls') {
