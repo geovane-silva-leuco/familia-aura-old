@@ -111,6 +111,10 @@ const FinancePage = () => {
     enabled: !!user,
   });
 
+                {/* Cards Tab */}
+                <TabsContent value="cards" className="mt-4">
+                  <CreditCardTab />
+                </TabsContent>
 
   const { data: accounts = [] } = useQuery({
     queryKey: ['accounts', user?.id],
