@@ -934,9 +934,18 @@ const FinancePage = () => {
                           <Card key={loan.id} className="rounded-2xl border border-border/70 bg-card/95 p-4 shadow-soft">
                             <div className="flex items-center justify-between mb-2">
                               <div>
-                                <p className="font-semibold text-foreground">{loan.description}</p>
+                                <div className="flex items-center gap-2">
+                                  <p className="font-semibold text-foreground">{loan.description}</p>
+                                  {loan.loan_type === 'pix_cartao' && (
+                                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-accent/15 text-accent font-medium">Pix Cartão</span>
+                                  )}
+                                </div>
                                 <p className="text-xs text-muted-foreground">
-                                  Juros: {Number(loan.interest_rate).toFixed(1)}% · Criado em {format(new Date(loan.created_at), 'dd/MM/yyyy')}
+                                  {loan.loan_type === 'pix_cartao'
+                                    ? `Taxa: ${Number(loan.interest_rate).toFixed(1)}%`
+                                    : `Juros: ${Number(loan.interest_rate).toFixed(1)}% · ${loan.installments || 1}x de ${formatCurrency(Number(loan.installment_amount || 0))}`
+                                  }
+                                  {' · '}{format(new Date(loan.created_at), 'dd/MM/yyyy')}
                                 </p>
                               </div>
                               <span className="text-lg font-extrabold text-finance-negative">{formatCurrency(remaining)}</span>
