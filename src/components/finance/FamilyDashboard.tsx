@@ -119,8 +119,8 @@ export const FamilyDashboard = () => {
   const totalFamilyBalance = allAccounts.reduce((s, a) => s + Number(a.balance), 0);
 
   // Combine non-private own + family transactions
-  const myPublicTransactions = myTransactions.filter((t: any) => !t.is_private);
-  const allTransactions = [...myPublicTransactions, ...familyTransactions]
+  const myPublicTransactions = (myTransactions as Transaction[]).filter((t) => !t.is_private);
+  const allTransactions = [...myPublicTransactions, ...(familyTransactions as Transaction[])]
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
     .slice(0, 20);
 
