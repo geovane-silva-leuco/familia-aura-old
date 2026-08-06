@@ -327,7 +327,7 @@ const ChatInterface = ({ compact = false, folderId = null }: ChatInterfaceProps)
         (old = []) => [...old, optimisticMsg]
       );
 
-      await supabase.from('messages').insert({ user_id: user.id, content, role: 'user', folder_id: folderId } as any);
+      await supabase.from('messages').insert({ user_id: user.id, content, role: 'user', folder_id: folderId });
 
       setIsStreaming(true);
       setStreamingContent('');
