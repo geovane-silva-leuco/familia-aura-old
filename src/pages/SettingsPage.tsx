@@ -57,9 +57,9 @@ const SettingsPage = () => {
   const [profile, setProfile] = useState({ name: '', last_name: '', birth_date: '', marital_status: '', phone: '' });
   const [alerts, setAlerts] = useState({ group_messages: true, card_alerts: true, expense_alerts: true, weekly_summary: true });
   
-  const [editingIncome, setEditingIncome] = useState<any | null>(null);
+  const [editingIncome, setEditingIncome] = useState<Database['public']['Tables']['income_sources']['Row'] | null>(null);
   const [showIncomeForm, setShowIncomeForm] = useState(false);
-  const [editingCard, setEditingCard] = useState<any | null>(null);
+  const [editingCard, setEditingCard] = useState<Database['public']['Tables']['credit_cards']['Row'] | null>(null);
   const [showCardForm, setShowCardForm] = useState(false);
   
   const [calendarSync, setCalendarSync] = useState(false);
