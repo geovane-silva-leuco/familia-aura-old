@@ -166,7 +166,7 @@ const processAction = async (action: ActionData, userId: string) => {
         type: action.type, category: action.category || 'outros',
         description: action.description || '',
         is_private: action.is_private || false,
-      } as any).select('id').single();
+      }).select('id').single();
 
       await supabase.from('accounts').update({ balance: newBalance }).eq('id', accountId);
 
