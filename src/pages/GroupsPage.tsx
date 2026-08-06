@@ -86,7 +86,10 @@ const GroupsPage = () => {
       toast.success('Grupo criado! 🎉');
       setGroupName(''); setGroupType('family'); setDialogOpen(false);
     },
-    onError: (e: any) => toast.error(`Erro ao criar grupo: ${e.message}`),
+    onError: (e) => {
+      const error = e as Error;
+      toast.error(`Erro ao criar grupo: ${error.message}`);
+    },
   });
 
   const sendInvite = useMutation({
