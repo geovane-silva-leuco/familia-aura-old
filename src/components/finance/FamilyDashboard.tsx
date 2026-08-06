@@ -128,7 +128,7 @@ export const FamilyDashboard = () => {
   const familyExpense = allTransactions.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0);
 
   const memberNameMap: Record<string, string> = {};
-  familyMembers.forEach((m: any) => {
+  familyMembers.forEach((m) => {
     memberNameMap[m.user_id] = m.profiles?.name || 'Membro';
   });
   memberNameMap[user!.id] = 'Você';
