@@ -10,14 +10,13 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import ReactMarkdown from 'react-markdown';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Database } from '@/integrations/supabase/types';
 
-interface Message {
-  id: string;
-  content: string;
-  role: string;
-  intent: string | null;
-  action: any;
-  created_at: string;
+type MessageRow = Database['public']['Tables']['messages']['Row'];
+type MessageInsert = Database['public']['Tables']['messages']['Insert'];
+
+interface Message extends Omit<MessageRow, 'action'> {
+  action: ActionData | null;
 }
 
 interface ActionData {
