@@ -181,7 +181,8 @@ const processAction = async (action: ActionData, userId: string) => {
         const updates: Record<string, string | number | boolean | null> = { ...action.updates };
 
         if (updates.account_name) {
-          const newAccount = await getAccountByName(userId, updates.account_name);
+          const accountName = String(updates.account_name);
+          const newAccount = await getAccountByName(userId, accountName);
           if (newAccount) {
             updates.account_id = newAccount.id;
 
