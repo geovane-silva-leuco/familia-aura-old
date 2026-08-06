@@ -501,7 +501,7 @@ const ChatInterface = ({ compact = false, folderId = null }: ChatInterfaceProps)
   };
 
   const toggleMic = useCallback(() => {
-    const SpeechRecognitionClass = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    const SpeechRecognitionClass = (window as unknown as { SpeechRecognition: any }).SpeechRecognition || (window as unknown as { webkitSpeechRecognition: any }).webkitSpeechRecognition;
     if (!SpeechRecognitionClass) {
       toast.error('Seu navegador não suporta reconhecimento de voz');
       return;
