@@ -182,7 +182,7 @@ const FinancePage = () => {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
               <div className="flex items-center gap-4">
                 <Button
-                  variant={mode === 'basic' ? 'primary' : 'outline'}
+                  variant={mode === 'basic' ? 'default' : 'outline'}
                   size="sm"
                   onClick={() => setMode('basic')}
                   className="rounded-full px-6"
@@ -190,7 +190,7 @@ const FinancePage = () => {
                   Básico
                 </Button>
                 <Button
-                  variant={mode === 'advanced' ? 'primary' : 'outline'}
+                  variant={mode === 'advanced' ? 'default' : 'outline'}
                   size="sm"
                   onClick={() => setMode('advanced')}
                   className="rounded-full px-6"
