@@ -108,7 +108,8 @@ const Auth = () => {
         if (error) throw error;
         toast.success('Conta criada! Verifique seu email para confirmar.');
       }
-    } catch (error: any) {
+    } catch (err) {
+      const error = err as Error;
       toast.error(error.message || 'Algo deu errado');
     } finally {
       setSubmitting(false);
