@@ -8,6 +8,8 @@ import { motion } from 'framer-motion';
 import { formatCurrency } from '@/lib/finance-dashboard';
 import { Database } from '@/integrations/supabase/types';
 
+type GroupRow = Database['public']['Tables']['groups']['Row'];
+
 type Transaction = Database['public']['Tables']['transactions']['Row'];
 type Account = Database['public']['Tables']['accounts']['Row'];
 
