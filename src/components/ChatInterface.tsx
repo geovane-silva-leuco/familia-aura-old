@@ -285,7 +285,7 @@ const ChatInterface = ({ compact = false, folderId = null }: ChatInterfaceProps)
   const [pendingVoiceText, setPendingVoiceText] = useState('');
   const [isSpeaking, setIsSpeaking] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const recognitionRef = useRef<any>(null);
+  const recognitionRef = useRef<SpeechRecognition | null>(null);
   const queryClient = useQueryClient();
 
   const { data: messages = [] } = useQuery({
