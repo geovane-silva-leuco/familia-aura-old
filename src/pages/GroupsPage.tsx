@@ -67,7 +67,7 @@ const GroupsPage = () => {
       if (!user || !groupName) return;
       const { data: group, error: gErr } = await supabase.from('groups').insert({
         name: groupName,
-        type: groupType as any,
+        type: groupType as 'family' | 'business',
         created_by: user.id,
       }).select('id').single();
       if (gErr) throw gErr;
