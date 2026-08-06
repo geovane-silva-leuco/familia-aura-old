@@ -32,6 +32,7 @@ interface Message extends Omit<MessageRow, 'action'> {
 }
 
 interface ActionData {
+  [key: string]: string | number | boolean | Record<string, string | number | boolean | null> | null | undefined;
   type: 'expense' | 'income' | 'event' | 'update_transaction' | 'delete_transaction' | 'transfer' | 'reminder';
   amount?: number;
   category?: string;
