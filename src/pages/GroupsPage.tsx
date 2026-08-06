@@ -75,7 +75,7 @@ const GroupsPage = () => {
         const { error: mErr } = await supabase.from('group_members').insert({
           group_id: group.id,
           user_id: user.id,
-          role: 'admin' as any,
+          role: 'admin',
         });
         if (mErr) throw mErr;
         await logActivity(user.id, 'create', 'group', group.id, { name: groupName, type: groupType });
