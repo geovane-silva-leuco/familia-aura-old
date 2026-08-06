@@ -14,7 +14,7 @@ import { Database } from '@/integrations/supabase/types';
 type MessageInsert = Database['public']['Tables']['messages']['Insert'];
 
 interface FolderMessage {
-  action: any;
+  action: Database['public']['Tables']['messages']['Row']['action'];
   content: string;
   intent: string | null;
 }
