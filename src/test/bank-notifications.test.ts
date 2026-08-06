@@ -74,8 +74,11 @@ describe("Bank Notification Parsing", () => {
   });
 
   it("should parse Nubank expense (Compra)", () => {
-    const text = "Compra de R$ 55,90 no estabelecimento Supermercado XYZ";
+    const text = "Compra de R$ 55,90 em Supermercado XYZ";
     const result = parseNotification(text, nubankPattern);
+    if ("skipped" in result) {
+      throw new Error(`Should not have skipped: ${result.reason}`);
+    }
     expect(result.success).toBe(true);
     expect(result.amount).toBe(55.9);
     expect(result.type).toBe("expense");
