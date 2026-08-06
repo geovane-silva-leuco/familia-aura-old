@@ -39,7 +39,7 @@ export const TransactionList = ({
                 <p className="font-semibold text-sm text-foreground truncate">
                   {tx.description || 'Sem descrição'}
                 </p>
-                {(tx as any).is_private && <Lock className="w-3 h-3 text-muted-foreground" />}
+                {tx.is_private && <Lock className="w-3 h-3 text-muted-foreground" />}
               </div>
               <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
                 <span>{format(new Date(tx.created_at), 'dd/MM/yy HH:mm')}</span>
