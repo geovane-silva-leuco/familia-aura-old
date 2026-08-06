@@ -265,8 +265,9 @@ const processAction = async (action: ActionData, userId: string) => {
 
       toast.success(`🔔 Lembrete criado: ${action.title}${action.recurrence ? ' (recorrente)' : ''}`);
     }
-  } catch (err: any) {
-    toast.error('Erro ao processar ação: ' + (err.message || 'desconhecido'));
+  } catch (err) {
+    const error = err as Error;
+    toast.error('Erro ao processar ação: ' + (error.message || 'desconhecido'));
   }
 };
 
