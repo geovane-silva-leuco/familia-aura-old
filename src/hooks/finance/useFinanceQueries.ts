@@ -1,6 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { AccountRecord, TransactionRecord } from '@/lib/finance-dashboard';
+import { Database } from '@/integrations/supabase/types';
+
+type CreditCard = Database['public']['Tables']['credit_cards']['Row'];
+type Loan = Database['public']['Tables']['loans']['Row'];
+type CustomCategory = Database['public']['Tables']['custom_categories']['Row'];
 
 export const useAccounts = (userId?: string) => {
   return useQuery({
