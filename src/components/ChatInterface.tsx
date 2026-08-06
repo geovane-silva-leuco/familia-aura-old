@@ -191,7 +191,7 @@ const processAction = async (action: ActionData, userId: string) => {
               .select('*, accounts!inner(name, balance)')
               .eq('user_id', userId)
               .order('created_at', { ascending: false })
-              .limit(10);
+              .limit(10) as unknown as { data: (TransactionRow & { accounts: { name: string; balance: number } })[] | null };
 
             const target = (oldTx || []).find((t) =>
               action.description && t.description?.toLowerCase().includes(action.description.toLowerCase())
