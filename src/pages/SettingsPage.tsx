@@ -7,7 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { LogOut, User, CreditCard, Bell, DollarSign, Plus, Pencil, Trash2, X, Loader2, ShieldAlert, Calendar } from 'lucide-react';
+import { LogOut, User, CreditCard, Bell, DollarSign, Plus, Pencil, Trash2, X, Loader2, ShieldAlert, Calendar, Save } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { ProfileSection } from '@/components/settings/ProfileSection';
