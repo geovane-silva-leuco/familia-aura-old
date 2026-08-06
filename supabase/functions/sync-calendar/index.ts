@@ -33,7 +33,7 @@ async function refreshGoogleToken(refreshToken: string): Promise<{ access_token:
 }
 
 // Get valid Google access token for a user
-async function getGoogleAccessToken(supabaseAdmin: any, userId: string): Promise<string | null> {
+async function getGoogleAccessToken(supabaseAdmin: { from: (t: string) => any }, userId: string): Promise<string | null> {
   const { data: tokens } = await supabaseAdmin
     .from("google_tokens")
     .select("*")
@@ -232,7 +232,7 @@ Deno.serve(async (req) => {
       );
     }
 
-    let result: any;
+    let result: Record<string, any> = {};
 
     switch (action) {
       case "push": {
@@ -285,7 +285,7 @@ Deno.serve(async (req) => {
           .select("id, google_event_id")
           .eq("user_id", user.id);
 
-        const existingGoogleIds = new Set((existingEvents || []).map((e: any) => e.google_event_id).filter(Boolean));
+        const existingGoogleIds = new Set((existingEvents || []).map((e) => e.google_event_id).filter(Boolean));
 
         let imported = 0;
         let skipped = 0;
@@ -347,7 +347,7 @@ Deno.serve(async (req) => {
         }
 
         // Enable calendar sync
-        await supabase.from("profiles").update({ calendar_sync_enabled: true } as any).eq("user_id", user.id);
+        await supabase.from("profiles").update({ calendar_sync_enabled: true }).eq("id", user.id);
 
         result = { success: true };
         break;
@@ -363,8 +363,9 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify(result), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
-  } catch (error: any) {
-    console.error("sync-calendar error:", error);
+  } catch (error) {
+    const err = error as Error;
+    console.error("sync-calendar error:", err);
     return new Response(
       JSON.stringify({ error: error.message || "Erro ao sincronizar calendário" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
