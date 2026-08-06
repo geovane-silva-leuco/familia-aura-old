@@ -306,8 +306,8 @@ const SettingsPage = () => {
                           className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                           onClick={async () => {
                             setSyncLoading(true);
-                            await supabase.from('google_tokens' as any).delete().eq('user_id', user!.id);
-                            await supabase.from('profiles').update({ calendar_sync_enabled: false } as any).eq('user_id', user!.id);
+                            await supabase.from('google_tokens').delete().eq('user_id', user!.id);
+                            await supabase.from('profiles').update({ calendar_sync_enabled: false }).eq('user_id', user!.id);
                             setGoogleConnected(false);
                             setCalendarSync(false);
                             setSyncLoading(false);
