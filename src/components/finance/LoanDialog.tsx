@@ -132,7 +132,7 @@ export const LoanDialog = ({ isOpen, onOpenChange, onAdd, accounts }: LoanDialog
               <div className="p-3 rounded-lg bg-muted/30 space-y-3">
                 <div className="flex items-center justify-between">
                   <Label className="text-xs uppercase tracking-wider text-muted-foreground font-bold">Cálculo por:</Label>
-                  <Tabs value={calcMode} onValueChange={(v: any) => setLoanCalcMode(v)}>
+                  <Tabs value={calcMode} onValueChange={(v) => setLoanCalcMode(v as 'rate' | 'installment')}>
                     <TabsList className="h-7">
                       <TabsTrigger value="rate" className="text-[10px] px-2">Taxa %</TabsTrigger>
                       <TabsTrigger value="installment" className="text-[10px] px-2">Valor Parcela</TabsTrigger>
