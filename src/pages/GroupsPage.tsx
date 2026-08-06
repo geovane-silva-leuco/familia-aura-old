@@ -303,7 +303,7 @@ const GroupsPage = () => {
                 </div>
 
                 <div className="space-y-2">
-                  {group.group_members?.map((member: any) => (
+                  {group.group_members?.map((member) => (
                     <div key={member.id} className="flex items-center gap-2 text-sm">
                       {member.role === 'admin' ? <Crown className="w-3.5 h-3.5 text-accent" /> : <User className="w-3.5 h-3.5 text-muted-foreground" />}
                       <span className="text-foreground">{getProfileName(member.user_id)}</span>
