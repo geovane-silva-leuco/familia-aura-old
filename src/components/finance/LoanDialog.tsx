@@ -5,12 +5,15 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { AccountRecord, formatCurrency } from '@/lib/finance-dashboard';
+import { AccountRecord } from '@/lib/finance-dashboard';
+import { Database } from '@/integrations/supabase/types';
+
+type LoanInsert = Database['public']['Tables']['loans']['Insert'];
 
 interface LoanDialogProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
-  onAdd: (loanData: any) => void;
+  onAdd: (loanData: Omit<LoanInsert, 'user_id'>) => void;
   accounts: AccountRecord[];
 }
 
