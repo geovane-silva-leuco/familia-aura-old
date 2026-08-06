@@ -117,7 +117,7 @@ export const useFinanceActions = (userId?: string) => {
     mutationFn: async (name: string) => {
       if (!userId || !name.trim()) return;
       const cleanedName = name.trim().toLowerCase();
-      const { error } = await supabase.from('custom_categories').insert({ user_id: userId, name: cleanedName } as any);
+      const { error } = await supabase.from('custom_categories').insert({ user_id: userId, name: cleanedName } as CustomCategoryInsert);
       if (error) {
         if (error.code === '23505') throw new Error('Categoria já existe.');
         throw error;
