@@ -14,6 +14,7 @@ import { formatCurrency } from '@/lib/finance-dashboard';
 
 const DashboardPage = () => {
   const { user } = useAuth();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null); // Keep any for BeforeInstallPromptEvent as it's non-standard
   const [isInstalled, setIsInstalled] = useState(false);
   const [viewMode, setViewMode] = useState<'personal' | 'family'>('personal');
