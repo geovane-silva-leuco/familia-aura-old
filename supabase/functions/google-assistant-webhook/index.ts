@@ -46,7 +46,7 @@ IMPORTANTE:
 - Respostas devem ser naturais para leitura em voz alta (sem markdown, sem listas)`;
 }
 
-function parseAction(text: string): any | null {
+function parseAction(text: string): Record<string, any> | null {
   const match = text.match(/:::ACTION:::([\s\S]*?):::END_ACTION:::/);
   if (!match) return null;
   try { return JSON.parse(match[1].trim()); } catch { return null; }
