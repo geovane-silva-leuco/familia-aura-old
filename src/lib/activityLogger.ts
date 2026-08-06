@@ -5,7 +5,7 @@ export const logActivity = async (
   actionType: string,
   entityType: string,
   entityId: string | null = null,
-  details: Record<string, any> = {},
+  details: Record<string, unknown> = {},
   source: string = 'manual'
 ) => {
   try {

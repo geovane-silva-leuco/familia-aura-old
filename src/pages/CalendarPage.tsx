@@ -46,7 +46,7 @@ const CalendarPage = () => {
     enabled: !!user,
   });
 
-  const calendarSyncEnabled = (profile as any)?.calendar_sync_enabled || false;
+  const calendarSyncEnabled = (profile as unknown as { calendar_sync_enabled: boolean })?.calendar_sync_enabled || false;
 
   const createEvent = useMutation({
     mutationFn: async () => {
@@ -89,7 +89,7 @@ const CalendarPage = () => {
   });
 
   const deleteEvent = useMutation({
-    mutationFn: async (event: any) => {
+    mutationFn: async (event: Database['public']['Tables']['events']['Row']) => {
       // Delete from Google Calendar first if synced
       if (event.google_event_id && calendarSyncEnabled) {
         await deleteGoogleCalendarEvent(event.google_event_id);
@@ -118,8 +118,8 @@ const CalendarPage = () => {
     }
   };
 
-  const dayEvents = events.filter((e: any) => isSameDay(new Date(e.start_time), selectedDate));
-  const eventDates = events.map((e: any) => new Date(e.start_time));
+  const dayEvents = events.filter((e) => isSameDay(new Date(e.start_time), selectedDate));
+  const eventDates = events.map((e) => new Date(e.start_time));
 
   return (
     <div className="p-3 sm:p-6 h-full overflow-y-auto">
@@ -179,7 +179,7 @@ const CalendarPage = () => {
             <p className="text-sm text-muted-foreground py-8 text-center">Nenhum evento neste dia</p>
           ) : (
             <div className="space-y-3">
-              {dayEvents.map((ev: any) => (
+              {dayEvents.map((ev) => (
                 <motion.div key={ev.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-start gap-3 p-3 rounded-xl bg-muted group">
                   <div className="w-1 h-full min-h-[40px] rounded-full bg-primary flex-shrink-0" />
                   <div className="flex-1 min-w-0">
