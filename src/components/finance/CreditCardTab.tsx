@@ -228,7 +228,7 @@ export function CreditCardTab() {
       toast.success('Compra registrada!');
       resetPurchaseForm();
     },
-    onError: (e: any) => toast.error(e.message || 'Erro ao registrar compra.'),
+    onError: (e) => toast.error((e as Error).message || 'Erro ao registrar compra.'),
   });
 
   const deletePurchase = useMutation({
