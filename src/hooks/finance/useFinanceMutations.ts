@@ -82,7 +82,7 @@ export const useTransactionMutations = (userId?: string) => {
   });
 
   const updateTransaction = useMutation({
-    mutationFn: async ({ id, updates }: { id: string; updates: any }) => {
+    mutationFn: async ({ id, updates }: { id: string; updates: TransactionUpdate }) => {
       if (!userId) return;
       const { error } = await supabase.from('transactions').update(updates).eq('id', id);
       if (error) throw error;
