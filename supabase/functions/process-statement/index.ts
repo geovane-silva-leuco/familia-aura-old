@@ -514,8 +514,9 @@ RULES FOR VALOR:
       }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
-  } catch (error: any) {
-    console.error("Statement processing error:", error);
+  } catch (error) {
+    const err = error as Error;
+    console.error("Statement processing error:", err);
     return new Response(
       JSON.stringify({ error: error.message || "Erro ao processar extrato" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
