@@ -158,6 +158,22 @@ Deno.serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  // Shared secret check for Google Assistant webhook
+  // Note: This secret must be set in Supabase Edge Function secrets (CRON_SECRET)
+  // and passed by the webhook caller in the "x-cron-secret" header.
+  const cronSecret = Deno.env.get("CRON_SECRET");
+  const requestSecret = req.headers.get("x-cron-secret");
+
+  if (!cronSecret || requestSecret !== cronSecret) {
+    console.error("Unauthorized webhook request");
+    return new Response(JSON.stringify({
+      fulfillmentMessages: [{ text: { text: ["Acesso não autorizado."] } }],
+    }), {
+      status: 401,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+
   try {
     const body = await req.json();
 
