@@ -220,7 +220,7 @@ export function CreditCardTab() {
         installment_amount: Math.round(installmentAmount * 100) / 100,
         purchase_date: purchaseDate,
         category: purchaseCategory || null,
-      } as any);
+      });
       if (error) throw error;
     },
     onSuccess: () => {
