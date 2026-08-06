@@ -142,7 +142,10 @@ const GroupsPage = () => {
       queryClient.invalidateQueries({ queryKey: ['group-invitations'] });
       toast.success(vars.accept ? 'Você entrou no grupo! 🎉' : 'Convite recusado.');
     },
-    onError: (e: any) => toast.error(e.message),
+    onError: (e) => {
+      const error = e as Error;
+      toast.error(error.message);
+    },
   });
 
   const deleteGroup = useMutation({
