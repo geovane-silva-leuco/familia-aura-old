@@ -45,7 +45,7 @@ const GroupsPage = () => {
     enabled: !!user?.email,
   });
 
-  const memberIds = groups.flatMap((g: any) => g.group_members?.map((m: any) => m.user_id) || []);
+  const memberIds = groups.flatMap((g) => g.group_members?.map((m) => m.user_id) || []);
   const { data: memberProfiles = [] } = useQuery({
     queryKey: ['member-profiles', ...memberIds],
     queryFn: async () => {
