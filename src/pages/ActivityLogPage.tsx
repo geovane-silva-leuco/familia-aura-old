@@ -4,8 +4,11 @@ import { Card } from '@/components/ui/card';
 import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Bot, User, CreditCard, Calendar, Plus, Edit, Trash2, ArrowUpDown } from 'lucide-react';
+import { Bot, User, Plus, Edit, Trash2, ArrowUpDown, LucideIcon } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Database } from '@/integrations/supabase/types';
+
+type ActivityLog = Database['public']['Tables']['activity_logs']['Row'];
 
 const actionLabel: Record<string, string> = {
   create: 'Criação',
