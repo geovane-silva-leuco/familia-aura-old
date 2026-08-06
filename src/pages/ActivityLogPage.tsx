@@ -22,7 +22,7 @@ const entityLabel: Record<string, string> = {
   account: 'Conta',
 };
 
-const actionIcon: Record<string, any> = {
+const actionIcon: Record<string, LucideIcon> = {
   create: Plus,
   update: Edit,
   delete: Trash2,
