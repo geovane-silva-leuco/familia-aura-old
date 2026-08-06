@@ -106,10 +106,10 @@ const SaveToFolderDialog = ({ message, onFolderSelected, onOpenChange, open }: S
         action: message.action,
         content: message.content,
         folder_id: folder.id,
-        intent: message.intent as any,
+        intent: message.intent as MessageInsert['intent'],
         role: 'assistant',
         user_id: user.id,
-      } as any);
+      });
 
       if (messageError) throw messageError;
 
