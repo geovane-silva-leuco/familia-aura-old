@@ -70,9 +70,9 @@ const ActivityLogPage = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {logs.map((log: any) => {
+              {logs.map((log) => {
                 const isAura = log.source === 'aura';
-                const details = log.details || {};
+                const details = (log.details as any) || {};
                 const ActionIcon = actionIcon[log.action_type] || Edit;
 
                 return (
