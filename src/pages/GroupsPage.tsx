@@ -191,7 +191,7 @@ const GroupsPage = () => {
       {pendingInvitations.length > 0 && (
         <div className="space-y-3">
           <h2 className="text-lg font-semibold text-foreground">Convites pendentes</h2>
-          {pendingInvitations.map((inv: any) => (
+          {pendingInvitations.map((inv) => (
             <motion.div key={inv.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
               <Card className="p-4 shadow-soft border-primary/20 bg-primary/5">
                 <div className="flex items-center justify-between">
