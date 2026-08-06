@@ -37,7 +37,7 @@ serve(async (req) => {
     const userId = user.id;
 
     // Parse and validate input
-    let body: { messages: any[]; accounts?: any[]; folderInstructions?: string };
+    let body: { messages: Record<string, unknown>[]; accounts?: Record<string, unknown>[]; folderInstructions?: string };
     try {
       body = await req.json();
     } catch {

@@ -33,7 +33,7 @@ async function refreshGoogleToken(refreshToken: string): Promise<{ access_token:
 }
 
 // Get valid Google access token for a user
-async function getGoogleAccessToken(supabaseAdmin: { from: (t: string) => any }, userId: string): Promise<string | null> {
+async function getGoogleAccessToken(supabaseAdmin: { from: (t: string) => { select: (s: string) => any } }, userId: string): Promise<string | null> {
   const { data: tokens } = await supabaseAdmin
     .from("google_tokens")
     .select("*")
@@ -232,7 +232,7 @@ Deno.serve(async (req) => {
       );
     }
 
-    let result: Record<string, any> = {};
+    let result: Record<string, unknown> = {};
 
     switch (action) {
       case "push": {

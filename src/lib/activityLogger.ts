@@ -15,7 +15,7 @@ export const logActivity = async (
       entity_type: entityType,
       entity_id: entityId,
       source,
-      details: details as any,
+      details: details as Record<string, unknown>,
     }]);
     if (error) throw error;
   } catch (e) {

@@ -190,8 +190,9 @@ Deno.serve(async (req) => {
       JSON.stringify(result),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
-  } catch (error: any) {
-    console.error("Notification processing error:", error);
+  } catch (error) {
+    const err = error as Error;
+    console.error("Notification processing error:", err);
     return new Response(
       JSON.stringify({ error: error.message || "Erro ao processar notificação" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }

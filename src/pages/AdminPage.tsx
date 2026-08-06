@@ -60,7 +60,7 @@ const AdminPage = () => {
       admin_id: user.id,
       action,
       target_user_id: targetUserId || null,
-      details: (details as any) || null,
+      details: (details as Record<string, unknown>) || null,
     }]);
     queryClient.invalidateQueries({ queryKey: ['admin-logs'] });
   };

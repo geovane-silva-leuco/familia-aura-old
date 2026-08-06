@@ -36,7 +36,7 @@ serve(async (req) => {
     }
 
     // Parse and validate input
-    let body: { messages: any[]; mode?: string };
+    let body: { messages: Record<string, unknown>[]; mode?: string };
     try {
       body = await req.json();
     } catch {
