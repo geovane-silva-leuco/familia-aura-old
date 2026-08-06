@@ -14,7 +14,7 @@ import { formatCurrency } from '@/lib/finance-dashboard';
 
 const DashboardPage = () => {
   const { user } = useAuth();
-  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null); // Keep any for BeforeInstallPromptEvent as it's non-standard
   const [isInstalled, setIsInstalled] = useState(false);
   const [viewMode, setViewMode] = useState<'personal' | 'family'>('personal');
 
