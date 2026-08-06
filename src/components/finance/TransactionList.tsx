@@ -93,11 +93,11 @@ export const TransactionList = ({
               <Button
                 variant="ghost"
                 size="icon"
-                className={`w-7 h-7 rounded-full ${(tx as any).is_private ? 'text-primary' : 'text-muted-foreground'}`}
-                onClick={() => onTogglePrivate(tx.id, !(tx as any).is_private)}
-                title={(tx as any).is_private ? "Tornar público para família" : "Tornar privado"}
+                className={`w-7 h-7 rounded-full ${tx.is_private ? 'text-primary' : 'text-muted-foreground'}`}
+                onClick={() => onTogglePrivate(tx.id, !tx.is_private)}
+                title={tx.is_private ? "Tornar público para família" : "Tornar privado"}
               >
-                {(tx as any).is_private ? <Lock className="w-3 h-3" /> : <LockOpen className="w-3 h-3" />}
+                {tx.is_private ? <Lock className="w-3 h-3" /> : <LockOpen className="w-3 h-3" />}
               </Button>
             </div>
           </div>
