@@ -88,7 +88,7 @@ export const useTransactionMutations = (userId?: string) => {
       if (error) throw error;
       await logActivity(userId, 'update', 'transaction', id, updates);
     },
-    onError: (e: any) => toast.error(e.message || 'Erro ao atualizar lançamento.'),
+    onError: (e: Error) => toast.error(e.message || 'Erro ao atualizar lançamento.'),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
       toast.success('Lançamento atualizado!');
