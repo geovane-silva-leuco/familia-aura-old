@@ -115,6 +115,11 @@ const FinancePage = () => {
     return { totalOwed, totalPaid, count: loans.length };
   }, [loans]);
 
+  const openEditTxDialog = (tx: TransactionRecord) => {
+    setEditingTx(tx);
+    setEditTxDialogOpen(true);
+  };
+
   return (
     <div className="p-4 md:p-6 h-full overflow-y-auto bg-background/50 backdrop-blur-sm">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
