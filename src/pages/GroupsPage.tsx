@@ -133,7 +133,7 @@ const GroupsPage = () => {
       }
       // Update invitation status
       const { error } = await supabase.from('group_invitations')
-        .update({ status: accept ? 'accepted' : 'rejected' } as any)
+        .update({ status: accept ? 'accepted' : 'rejected' })
         .eq('id', invitationId);
       if (error) throw error;
     },
