@@ -152,7 +152,7 @@ const DashboardPage = () => {
                 <p className="text-sm text-muted-foreground">Nenhum evento hoje. Aproveite! 🎉</p>
               ) : (
                 <div className="space-y-2">
-                  {todayEvents.map((ev: any) => (
+                  {todayEvents.map((ev) => (
                     <div key={ev.id} className="flex items-center gap-3 p-2 rounded-lg bg-muted">
                       <div className="w-1 h-8 rounded-full bg-primary flex-shrink-0" />
                       <div className="min-w-0">
