@@ -94,7 +94,7 @@ export const FamilyDashboard = () => {
     queryKey: ['accounts', user?.id],
     queryFn: async () => {
       const { data } = await supabase.from('accounts').select('*').eq('user_id', user!.id);
-      return data || [];
+      return (data || []) as Account[];
     },
     enabled: !!user,
   });
