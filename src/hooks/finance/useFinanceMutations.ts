@@ -71,7 +71,7 @@ export const useTransactionMutations = (userId?: string) => {
   const updateCategory = useMutation({
     mutationFn: async ({ id, category }: { id: string; category: string }) => {
       if (!userId) return;
-      const { error } = await supabase.from('transactions').update({ category } as any).eq('id', id);
+      const { error } = await supabase.from('transactions').update({ category }).eq('id', id);
       if (error) throw error;
       await logActivity(userId, 'update', 'transaction', id, { category });
     },
