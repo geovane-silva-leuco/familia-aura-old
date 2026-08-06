@@ -6,6 +6,50 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
+export function parseNotification(
+  fullText: string,
+  pattern: {
+    pattern_regex: string;
+    amount_group: number;
+    description_group: number;
+    type_keywords_income?: string[];
+    type_keywords_expense?: string[];
+    bank_name: string;
+  }
+) {
+  // Extract amount using regex
+  const regex = new RegExp(pattern.pattern_regex, "i");
+  const match = fullText.match(regex);
+
+  if (!match || !match[pattern.amount_group]) {
+    return { skipped: true, reason: "Valor não encontrado na notificação" };
+  }
+
+  // Parse amount (Brazilian format: 1.500,00 -> 1500.00)
+  let rawAmount = match[pattern.amount_group].replace(/\./g, "").replace(",", ".");
+  const amount = parseFloat(rawAmount);
+  if (isNaN(amount) || amount <= 0) {
+    return { skipped: true, reason: "Valor inválido" };
+  }
+
+  // Determine transaction type
+  const lowerText = fullText.toLowerCase();
+  const isIncome = (pattern.type_keywords_income || []).some((kw: string) => lowerText.includes(kw));
+  const isExpense = (pattern.type_keywords_expense || []).some((kw: string) => lowerText.includes(kw));
+  const txType: "income" | "expense" = isIncome && !isExpense ? "income" : "expense";
+
+  // Get description
+  const description = match[pattern.description_group] || fullText.slice(0, 100);
+
+  return {
+    success: true,
+    amount,
+    type: txType,
+    description,
+    bank: pattern.bank_name,
+  };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -60,36 +104,16 @@ Deno.serve(async (req) => {
 
     const pattern = patterns[0];
     const fullText = `${title || ""} ${text}`.trim();
+    const result = parseNotification(fullText, pattern);
 
-    // Extract amount using regex
-    const regex = new RegExp(pattern.pattern_regex, "i");
-    const match = fullText.match(regex);
-
-    if (!match || !match[pattern.amount_group]) {
-      return new Response(JSON.stringify({ skipped: true, reason: "Valor não encontrado na notificação" }), {
+    if ("skipped" in result) {
+      return new Response(JSON.stringify(result), {
         status: 200,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    // Parse amount (Brazilian format: 1.500,00 -> 1500.00)
-    let rawAmount = match[pattern.amount_group].replace(/\./g, "").replace(",", ".");
-    const amount = parseFloat(rawAmount);
-    if (isNaN(amount) || amount <= 0) {
-      return new Response(JSON.stringify({ skipped: true, reason: "Valor inválido" }), {
-        status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    // Determine transaction type
-    const lowerText = fullText.toLowerCase();
-    const isIncome = (pattern.type_keywords_income || []).some((kw: string) => lowerText.includes(kw));
-    const isExpense = (pattern.type_keywords_expense || []).some((kw: string) => lowerText.includes(kw));
-    const txType: "income" | "expense" = isIncome && !isExpense ? "income" : "expense";
-
-    // Get description
-    const description = match[pattern.description_group] || fullText.slice(0, 100);
+    const { amount, type: txType, description } = result;
 
     // Find or create account for this bank
     let { data: account } = await supabase
@@ -163,13 +187,7 @@ Deno.serve(async (req) => {
     });
 
     return new Response(
-      JSON.stringify({
-        success: true,
-        bank: pattern.bank_name,
-        amount,
-        type: txType,
-        description,
-      }),
+      JSON.stringify(result),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error: any) {
