@@ -319,6 +319,8 @@ const ChatInterface = ({ compact = false, folderId = null }: ChatInterfaceProps)
         intent: null,
         action: null,
         created_at: new Date().toISOString(),
+        user_id: user.id,
+        folder_id: folderId,
       };
       queryClient.setQueryData<Message[]>(
         ['messages', user.id, folderId],
