@@ -334,7 +334,7 @@ const FinancePage = () => {
                 </div>
                 {loans.length > 0 && (
                   <div className="mt-6 space-y-3">
-                    {loans.slice(0, 3).map((loan: any) => (
+                    {loans.slice(0, 3).map((loan) => (
                       <div key={loan.id} className="p-3 rounded-lg bg-background/40 border border-border/50 text-xs flex justify-between items-center">
                         <span className="font-medium">{loan.description}</span>
                         <span className="text-rose-600 font-bold">{formatCurrency(Number(loan.total_amount) - Number(loan.paid_amount))}</span>
