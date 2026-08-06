@@ -1,4 +1,15 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
+
+interface SpeechRecognition extends EventTarget {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onresult: (event: any) => void;
+  onerror: (event: any) => void;
+  onend: (event: any) => void;
+  start: () => void;
+  stop: () => void;
+}
 import { useAuth } from '@/hooks/useAuth';
 import { pushEventToGoogle } from '@/lib/googleCalendar';
 import { supabase } from '@/integrations/supabase/client';
