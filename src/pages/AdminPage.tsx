@@ -54,7 +54,7 @@ const AdminPage = () => {
     enabled: isAdmin,
   });
 
-  const logAction = async (action: string, targetUserId?: string, details?: any) => {
+  const logAction = async (action: string, targetUserId?: string, details?: Record<string, any>) => {
     if (!user) return;
     await supabase.from('admin_logs').insert({
       admin_id: user.id,
