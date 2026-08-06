@@ -302,7 +302,7 @@ const ChatInterface = ({ compact = false, folderId = null }: ChatInterfaceProps)
       }
       const { data, error } = await query;
       if (error) throw error;
-      return data as Message[];
+      return (data || []) as unknown as Message[];
     },
     enabled: !!user,
   });
