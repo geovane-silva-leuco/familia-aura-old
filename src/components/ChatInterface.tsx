@@ -178,7 +178,7 @@ const processAction = async (action: ActionData, userId: string) => {
       toast.success(`${action.type === 'expense' ? '💸 Gasto' : '💰 Receita'} registrado: R$ ${action.amount!.toFixed(2)} - ${action.description}`);
     } else if (action.type === 'update_transaction') {
       if (action.updates) {
-        const updates: Record<string, any> = { ...action.updates };
+        const updates: Record<string, string | number | boolean | null> = { ...action.updates };
 
         if (updates.account_name) {
           const newAccount = await getAccountByName(userId, updates.account_name);
