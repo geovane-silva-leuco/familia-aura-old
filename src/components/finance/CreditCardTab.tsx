@@ -150,7 +150,7 @@ export function CreditCardTab() {
     queryKey: ['custom_categories', user?.id],
     queryFn: async () => {
       const { data } = await supabase.from('custom_categories').select('name').eq('user_id', user!.id).order('name');
-      return (data || []).map((c: any) => c.name as string);
+      return (data || []).map((c) => (c as { name: string }).name);
     },
     enabled: !!user,
   });
