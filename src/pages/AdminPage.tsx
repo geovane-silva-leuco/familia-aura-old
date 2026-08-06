@@ -40,7 +40,7 @@ const AdminPage = () => {
     queryKey: ['admin-profiles'],
     queryFn: async () => {
       const { data } = await supabase.from('profiles').select('*').order('created_at', { ascending: false });
-      return data || [];
+      return (data || []) as Profile[];
     },
     enabled: isAdmin,
   });
