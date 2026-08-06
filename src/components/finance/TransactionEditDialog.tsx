@@ -7,13 +7,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { Tag } from 'lucide-react';
 import { TransactionRecord } from '@/lib/finance-dashboard';
+import { Database } from '@/integrations/supabase/types';
+
+type TransactionUpdate = Database['public']['Tables']['transactions']['Update'];
 
 interface TransactionEditDialogProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   editingTx: TransactionRecord | null;
   allCategories: string[];
-  onUpdate: (id: string, updates: any) => void;
+  onUpdate: (id: string, updates: TransactionUpdate) => void;
   onAddCategory: () => void;
 }
 
