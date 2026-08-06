@@ -229,7 +229,12 @@ const FinancePage = () => {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -20 }}
                 >
-                  <BasicFinanceDashboard data={dashboardData} />
+                  <BasicFinanceDashboard 
+                    expenses={dashboardData.summary.expenses}
+                    net={dashboardData.summary.net}
+                    revenue={dashboardData.summary.revenue}
+                    series={dashboardData.lineSeries}
+                  />
                 </motion.div>
               ) : (
                 <motion.div
@@ -238,7 +243,7 @@ const FinancePage = () => {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -20 }}
                 >
-                  <AdvancedFinanceDashboard data={dashboardData} />
+                  <AdvancedFinanceDashboard {...dashboardData} />
                 </motion.div>
               )}
             </AnimatePresence>
@@ -342,7 +347,7 @@ const FinancePage = () => {
         </TabsContent>
 
         <TabsContent value="cards" className="space-y-6">
-          <CreditCardTab creditCards={creditCards} transactions={transactions} />
+          <CreditCardTab />
         </TabsContent>
       </Tabs>
 
