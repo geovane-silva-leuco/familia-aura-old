@@ -244,7 +244,7 @@ const AdminPage = () => {
           <p className="text-sm text-muted-foreground">Nenhuma ação registrada ainda.</p>
         ) : (
           <div className="space-y-2 max-h-[300px] overflow-y-auto">
-            {logs.map((log: any) => (
+            {(logs as AdminLog[]).map((log) => (
               <div key={log.id} className="flex items-center gap-3 p-2 rounded-lg bg-muted text-sm">
                 <Clock className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                 <span className="text-foreground">{log.action}</span>
