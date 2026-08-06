@@ -147,7 +147,7 @@ const AdminPage = () => {
           <p className="text-sm text-muted-foreground">Carregando...</p>
         ) : (
           <div className="space-y-2 max-h-[400px] overflow-y-auto">
-            {filtered.map((profile: any) => (
+            {(filtered as Profile[]).map((profile) => (
               <motion.div key={profile.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center justify-between p-3 rounded-lg bg-muted">
                 <div className="flex items-center gap-3">
                   <div className="w-9 h-9 rounded-full bg-background flex items-center justify-center text-sm font-bold text-foreground">
