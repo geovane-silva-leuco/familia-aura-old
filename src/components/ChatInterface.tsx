@@ -443,10 +443,11 @@ const ChatInterface = ({ compact = false, folderId = null }: ChatInterfaceProps)
       queryClient.invalidateQueries({ queryKey: ['events'] });
       queryClient.invalidateQueries({ queryKey: ['activity_logs'] });
     },
-    onError: (err: any) => {
+    onError: (err) => {
+      const error = err as Error;
       setIsStreaming(false);
       setStreamingContent('');
-      toast.error(err.message || 'Erro ao enviar mensagem');
+      toast.error(error.message || 'Erro ao enviar mensagem');
     },
   });
 
