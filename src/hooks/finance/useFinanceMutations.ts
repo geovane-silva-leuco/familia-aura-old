@@ -2,6 +2,12 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { logActivity } from '@/lib/activityLogger';
 import { toast } from 'sonner';
+import { Database } from '@/integrations/supabase/types';
+
+type AccountUpdate = Database['public']['Tables']['accounts']['Update'];
+type TransactionUpdate = Database['public']['Tables']['transactions']['Update'];
+type LoanInsert = Database['public']['Tables']['loans']['Insert'];
+type CustomCategoryInsert = Database['public']['Tables']['custom_categories']['Insert'];
 
 export const useAccountMutations = (userId?: string) => {
   const queryClient = useQueryClient();
