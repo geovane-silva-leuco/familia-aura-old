@@ -6,6 +6,19 @@ import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { motion } from 'framer-motion';
 import { formatCurrency } from '@/lib/finance-dashboard';
+import { Database } from '@/integrations/supabase/types';
+
+type Transaction = Database['public']['Tables']['transactions']['Row'];
+type Account = Database['public']['Tables']['accounts']['Row'];
+
+interface FamilyMember {
+  user_id: string;
+  profiles: {
+    name: string | null;
+    last_name: string | null;
+    avatar_url: string | null;
+  } | null;
+}
 
 export const FamilyDashboard = () => {
   const { user } = useAuth();
