@@ -9,6 +9,7 @@ import { Switch } from '@/components/ui/switch';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { LogOut, User, CreditCard, Bell, DollarSign, Plus, Pencil, Trash2, X, Loader2, ShieldAlert, Calendar, Save } from 'lucide-react';
 import { toast } from 'sonner';
+import { Database } from '@/integrations/supabase/types';
 
 import { ProfileSection } from '@/components/settings/ProfileSection';
 import { IncomeForm } from '@/components/settings/IncomeForm';
