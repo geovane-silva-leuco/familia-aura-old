@@ -27,7 +27,7 @@ export const useCreditCards = (userId?: string) => {
       if (!userId) return [];
       const { data, error } = await supabase.from('credit_cards').select('*').eq('user_id', userId).order('name');
       if (error) throw error;
-      return data || [];
+      return (data || []) as CreditCard[];
     },
     enabled: !!userId,
   });
