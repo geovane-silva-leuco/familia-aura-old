@@ -30,7 +30,7 @@ export const useSettingsMutations = (userId?: string) => {
     },
     onSuccess: (profile) => {
       queryClient.invalidateQueries({ queryKey: ['profile', userId] });
-      logActivity(userId!, 'update', 'profile', null, 'settings', { name: profile.name, phone: profile.phone });
+      logActivity(userId!, 'update', 'profile', null, { name: profile.name, phone: profile.phone }, 'settings');
       toast.success('Perfil atualizado!');
     },
     onError: (error: any) => {
@@ -51,7 +51,7 @@ export const useSettingsMutations = (userId?: string) => {
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['income_sources', userId] });
-      logActivity(userId!, variables.id ? 'update' : 'create', 'income_source', variables.id || null, 'settings', { name: variables.payload.name });
+      logActivity(userId!, variables.id ? 'update' : 'create', 'income_source', variables.id || null, { name: variables.payload.name }, 'settings');
       toast.success(variables.id ? 'Entrada atualizada!' : 'Entrada adicionada!');
     },
     onError: () => toast.error('Erro ao salvar renda.'),
@@ -65,7 +65,7 @@ export const useSettingsMutations = (userId?: string) => {
     },
     onSuccess: (_, id) => {
       queryClient.invalidateQueries({ queryKey: ['income_sources', userId] });
-      logActivity(userId!, 'delete', 'income_source', id, 'settings');
+      logActivity(userId!, 'delete', 'income_source', id, {}, 'settings');
       toast.success('Entrada removida');
     },
   });
@@ -83,7 +83,7 @@ export const useSettingsMutations = (userId?: string) => {
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['credit_cards', userId] });
-      logActivity(userId!, variables.id ? 'update' : 'create', 'credit_card', variables.id || null, 'settings', { name: variables.payload.name });
+      logActivity(userId!, variables.id ? 'update' : 'create', 'credit_card', variables.id || null, { name: variables.payload.name }, 'settings');
       toast.success(variables.id ? 'Cartão atualizado!' : 'Cartão adicionado!');
     },
     onError: () => toast.error('Erro ao salvar cartão.'),
@@ -97,7 +97,7 @@ export const useSettingsMutations = (userId?: string) => {
     },
     onSuccess: (_, id) => {
       queryClient.invalidateQueries({ queryKey: ['credit_cards', userId] });
-      logActivity(userId!, 'delete', 'credit_card', id, 'settings');
+      logActivity(userId!, 'delete', 'credit_card', id, {}, 'settings');
       toast.success('Cartão removido');
     },
   });
@@ -117,7 +117,7 @@ export const useSettingsMutations = (userId?: string) => {
     },
     onSuccess: (_, alerts) => {
       queryClient.invalidateQueries({ queryKey: ['alert_preferences', userId] });
-      logActivity(userId!, 'update', 'alert_preferences', null, 'settings', alerts);
+      logActivity(userId!, 'update', 'alert_preferences', null, alerts, 'settings');
       toast.success('Alertas atualizados!');
     },
   });
