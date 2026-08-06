@@ -90,7 +90,7 @@ const AdminPage = () => {
 
   if (!isAdmin) return <Navigate to="/app" replace />;
 
-  const filtered = profiles.filter((p: any) =>
+  const filtered = (profiles as Profile[]).filter((p) =>
     p.name?.toLowerCase().includes(search.toLowerCase()) ||
     p.last_name?.toLowerCase().includes(search.toLowerCase()) ||
     p.phone?.includes(search) ||
