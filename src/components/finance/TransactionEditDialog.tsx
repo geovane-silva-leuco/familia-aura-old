@@ -42,11 +42,11 @@ export const TransactionEditDialog = ({
     }
   }, [editingTx]);
 
-  const isFromImport = editingTx && ((editingTx as any).source === 'import' || (editingTx as any).source === 'upload');
+  const isFromImport = editingTx && (editingTx.source === 'import' || editingTx.source === 'upload');
 
   const handleSave = () => {
     if (!editingTx) return;
-    const updates: any = {
+    const updates: TransactionUpdate = {
       category: category || null,
       description: description.trim() || null,
       is_private: isPrivate,
