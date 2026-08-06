@@ -108,7 +108,7 @@ export const FamilyDashboard = () => {
         .eq('user_id', user!.id)
         .order('created_at', { ascending: false })
         .limit(50);
-      return data || [];
+      return (data || []) as Transaction[];
     },
     enabled: !!user,
   });
