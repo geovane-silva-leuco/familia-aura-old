@@ -56,12 +56,12 @@ const AdminPage = () => {
 
   const logAction = async (action: string, targetUserId?: string, details?: Record<string, unknown>) => {
     if (!user) return;
-    await supabase.from('admin_logs').insert({
+    await supabase.from('admin_logs').insert([{
       admin_id: user.id,
       action,
       target_user_id: targetUserId || null,
-      details: details || null,
-    });
+      details: (details as any) || null,
+    }]);
     queryClient.invalidateQueries({ queryKey: ['admin-logs'] });
   };
 

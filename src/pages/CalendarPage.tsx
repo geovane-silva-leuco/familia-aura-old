@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { pushEventToGoogle, pullEventsFromGoogle, deleteGoogleCalendarEvent } from '@/lib/googleCalendar';
+import { Database } from '@/integrations/supabase/types';
 
 const CalendarPage = () => {
   const { user } = useAuth();

@@ -9,14 +9,15 @@ export const logActivity = async (
   source: string = 'manual'
 ) => {
   try {
-    await supabase.from('activity_logs').insert({
+    const { error } = await supabase.from('activity_logs').insert([{
       user_id: userId,
       action_type: actionType,
       entity_type: entityType,
       entity_id: entityId,
       source,
-      details,
-    });
+      details: details as any,
+    }]);
+    if (error) throw error;
   } catch (e) {
     console.error('[ActivityLog] Failed to log:', e);
   }
