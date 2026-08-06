@@ -56,7 +56,8 @@ function stripAction(text: string): string {
   return text.replace(/:::ACTION:::[\s\S]*?:::END_ACTION:::/g, "").trim();
 }
 
-async function getAccountByName(supabase: { from: (t: string) => { select: (s: string) => any } }, userId: string, name: string) {
+// deno-lint-ignore no-explicit-any
+async function getAccountByName(supabase: any, userId: string, name: string) {
   const { data } = await supabase
     .from("accounts")
     .select("id, name, balance")
@@ -66,7 +67,8 @@ async function getAccountByName(supabase: { from: (t: string) => { select: (s: s
   return data?.[0] || null;
 }
 
-async function getOrCreateDefaultAccount(supabase: { from: (t: string) => { select: (s: string) => any, insert: (i: any) => any } }, userId: string) {
+// deno-lint-ignore no-explicit-any
+async function getOrCreateDefaultAccount(supabase: any, userId: string) {
   const { data: accounts } = await supabase.from("accounts").select("id, name, balance").eq("user_id", userId).limit(1);
   if (accounts && accounts.length > 0) return accounts[0];
   const { data: newAccount } = await supabase.from("accounts").insert({
@@ -75,7 +77,8 @@ async function getOrCreateDefaultAccount(supabase: { from: (t: string) => { sele
   return newAccount;
 }
 
-async function processAction(supabase: { from: (t: string) => { insert: (i: any) => any, update: (u: any) => any } }, userId: string, action: Record<string, unknown>): Promise<string> {
+// deno-lint-ignore no-explicit-any
+async function processAction(supabase: any, userId: string, action: any): Promise<string> {
   if (action.type === "expense" || action.type === "income") {
     let account: { id: string; name: string; balance: number } | null = null;
     if (action.account_name) {
