@@ -77,7 +77,7 @@ const SettingsPage = () => {
   const checkGoogleConnection = async () => {
     setCheckingGoogle(true);
     const { data: tokens } = await supabase
-      .from('google_tokens' as any)
+      .from('google_tokens')
       .select('id')
       .eq('user_id', user!.id)
       .maybeSingle();
