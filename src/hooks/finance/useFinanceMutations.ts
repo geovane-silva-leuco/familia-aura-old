@@ -132,12 +132,12 @@ export const useFinanceActions = (userId?: string) => {
   });
 
   const createLoan = useMutation({
-    mutationFn: async (loanData: any) => {
+    mutationFn: async (loanData: Omit<LoanInsert, 'user_id'>) => {
       if (!userId) return;
       const { error } = await supabase.from('loans').insert({
         ...loanData,
         user_id: userId,
-      } as any);
+      });
       if (error) throw error;
     },
     onSuccess: () => {
