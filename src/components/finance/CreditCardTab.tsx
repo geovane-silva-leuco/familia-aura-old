@@ -165,13 +165,16 @@ export function CreditCardTab() {
   const saveCard = useMutation({
     mutationFn: async () => {
       if (!user || !cardName.trim()) return;
-      const payload: any = {
+      const payload: Omit<CreditCardRecord, 'id' | 'created_at'> = {
         name: cardName.trim(),
         bank: cardBank.trim() || null,
         credit_limit: parseFloat(cardLimit) || 0,
         closing_day: parseInt(cardClosingDay) || 1,
         due_day: parseInt(cardDueDay) || 10,
         user_id: user.id,
+        high_spend_alert: null,
+        limit_proximity_alert: null,
+        reward_type: null,
       };
       if (editingCard) {
         const { error } = await supabase.from('credit_cards').update(payload).eq('id', editingCard.id);
