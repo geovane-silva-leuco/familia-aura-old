@@ -40,7 +40,7 @@ const ActivityLogPage = () => {
         .eq('user_id', user!.id)
         .order('created_at', { ascending: false })
         .limit(200);
-      return data || [];
+      return (data || []) as ActivityLog[];
     },
     enabled: !!user,
   });
