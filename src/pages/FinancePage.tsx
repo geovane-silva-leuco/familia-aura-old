@@ -384,7 +384,17 @@ const FinancePage = () => {
         accounts={accounts}
       />
 
-      <ChatInterface isOpen={chatOpen} onClose={() => setChatOpen(false)} initialMode="finance" />
+      <Dialog open={chatOpen} onOpenChange={setChatOpen}>
+        <DialogContent className="sm:max-w-[500px] h-[600px] p-0 overflow-hidden">
+          <DialogHeader className="p-4 border-b">
+            <DialogTitle className="flex items-center gap-2">
+              <Sparkles className="w-5 h-5 text-primary" />
+              Conversar com Aura
+            </DialogTitle>
+          </DialogHeader>
+          <ChatInterface />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
