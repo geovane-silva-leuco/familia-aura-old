@@ -71,7 +71,7 @@ const AdminPage = () => {
         name: profile.name,
         last_name: profile.last_name,
         phone: profile.phone,
-        user_type: profile.user_type as any,
+        user_type: profile.user_type as Profile['user_type'],
         marital_status: profile.marital_status,
       }).eq('id', profile.id);
       if (error) throw error;
