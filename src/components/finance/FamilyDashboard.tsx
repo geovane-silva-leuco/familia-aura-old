@@ -48,7 +48,7 @@ export const FamilyDashboard = () => {
 
       // Deduplicate by user_id
       const seen = new Set<string>();
-      return (members || []).filter((m: any) => {
+      return (members as unknown as FamilyMember[] || []).filter((m) => {
         if (seen.has(m.user_id)) return false;
         seen.add(m.user_id);
         return true;
