@@ -36,7 +36,7 @@ export const FamilyDashboard = () => {
         .eq('user_id', user!.id);
 
       const familyGroupIds = (myGroups || [])
-        .filter((g) => (g.groups as any)?.type === 'family')
+        .filter((g) => (g.groups as unknown as GroupRow)?.type === 'family')
         .map((g) => g.group_id);
 
       if (familyGroupIds.length === 0) return [];
