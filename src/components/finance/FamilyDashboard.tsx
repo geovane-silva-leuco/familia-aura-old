@@ -79,12 +79,12 @@ export const FamilyDashboard = () => {
     queryKey: ['family-accounts', user?.id, familyMembers.length],
     queryFn: async () => {
       if (familyMembers.length === 0) return [];
-      const memberIds = familyMembers.map((m: any) => m.user_id);
+      const memberIds = familyMembers.map((m) => m.user_id);
       const { data } = await supabase
         .from('accounts')
         .select('*')
         .in('user_id', memberIds);
-      return data || [];
+      return (data || []) as Account[];
     },
     enabled: !!user && familyMembers.length > 0,
   });
