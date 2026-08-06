@@ -111,8 +111,8 @@ const FinancePage = () => {
   }, [transactions, loans]);
 
   const loanSummary = useMemo(() => {
-    const totalOwed = loans.reduce((s: number, l: any) => s + Number(l.total_amount) - Number(l.paid_amount), 0);
-    const totalPaid = loans.reduce((s: number, l: any) => s + Number(l.paid_amount), 0);
+    const totalOwed = loans.reduce((s, l) => s + Number(l.total_amount) - Number(l.paid_amount), 0);
+    const totalPaid = loans.reduce((s, l) => s + Number(l.paid_amount), 0);
     return { totalOwed, totalPaid, count: loans.length };
   }, [loans]);
 
