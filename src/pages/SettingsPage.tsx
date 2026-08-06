@@ -287,7 +287,7 @@ const SettingsPage = () => {
                       checked={calendarSync}
                       onCheckedChange={async (checked) => {
                         setSyncLoading(true);
-                        await supabase.from('profiles').update({ calendar_sync_enabled: checked } as any).eq('user_id', user!.id);
+                        await supabase.from('profiles').update({ calendar_sync_enabled: checked }).eq('user_id', user!.id);
                         setCalendarSync(checked);
                         setSyncLoading(false);
                         await logActivity(user!.id, 'update', 'calendar_sync', null, { enabled: checked }, 'settings');
