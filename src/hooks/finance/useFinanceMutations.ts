@@ -98,7 +98,7 @@ export const useTransactionMutations = (userId?: string) => {
   const togglePrivate = useMutation({
     mutationFn: async ({ id, isPrivate }: { id: string; isPrivate: boolean }) => {
       if (!userId) return;
-      const { error } = await supabase.from('transactions').update({ is_private: isPrivate } as any).eq('id', id);
+      const { error } = await supabase.from('transactions').update({ is_private: isPrivate }).eq('id', id);
       if (error) throw error;
     },
     onSuccess: (_, vars) => {
