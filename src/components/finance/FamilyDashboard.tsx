@@ -190,7 +190,7 @@ export const FamilyDashboard = () => {
           <p className="text-sm text-muted-foreground">Sem movimentações compartilhadas.</p>
         ) : (
           <div className="space-y-2 max-h-[300px] overflow-y-auto">
-            {allTransactions.map((tx: any) => (
+            {allTransactions.map((tx) => (
               <div key={tx.id} className="flex items-center justify-between p-2 rounded-lg bg-muted">
                 <div className="flex items-center gap-2">
                   {tx.type === 'income' ? <TrendingUp className="w-4 h-4 text-finance-positive" /> : <TrendingDown className="w-4 h-4 text-finance-negative" />}
