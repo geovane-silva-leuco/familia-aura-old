@@ -124,9 +124,9 @@ const AdminPage = () => {
         <Card className="p-4 shadow-soft border-border">
           <p className="text-xs text-muted-foreground">Tipos de usuário</p>
           <p className="text-sm text-foreground mt-1">
-            {profiles.filter((p: any) => p.user_type === 'individual').length} individual,{' '}
-            {profiles.filter((p: any) => p.user_type === 'family').length} família,{' '}
-            {profiles.filter((p: any) => p.user_type === 'business').length} empresa
+            {(profiles as Profile[]).filter((p) => p.user_type === 'individual').length} individual,{' '}
+            {(profiles as Profile[]).filter((p) => p.user_type === 'family').length} família,{' '}
+            {(profiles as Profile[]).filter((p) => p.user_type === 'business').length} empresa
           </p>
         </Card>
       </div>
