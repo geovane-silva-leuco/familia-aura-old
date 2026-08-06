@@ -173,7 +173,7 @@ const DashboardPage = () => {
                 <p className="text-sm text-muted-foreground">Nenhuma transação ainda. Diga à Aura: "Comprei café por 5 reais"</p>
               ) : (
                 <div className="space-y-2">
-                  {recentTransactions.map((tx: any) => (
+                  {recentTransactions.map((tx) => (
                     <div key={tx.id} className="flex items-center justify-between p-2 rounded-lg bg-muted gap-2">
                       <div className="flex items-center gap-2 min-w-0 flex-1">
                         {tx.type === 'income' ? <TrendingUp className="w-4 h-4 text-primary flex-shrink-0" /> : <TrendingDown className="w-4 h-4 text-accent flex-shrink-0" />}
