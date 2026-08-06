@@ -7,13 +7,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { Tag } from 'lucide-react';
 import { TransactionRecord } from '@/lib/finance-dashboard';
+import { Database } from '@/integrations/supabase/types';
+
+type TransactionUpdate = Database['public']['Tables']['transactions']['Update'];
 
 interface TransactionEditDialogProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   editingTx: TransactionRecord | null;
   allCategories: string[];
-  onUpdate: (id: string, updates: any) => void;
+  onUpdate: (id: string, updates: TransactionUpdate) => void;
   onAddCategory: () => void;
 }
 
@@ -35,15 +38,15 @@ export const TransactionEditDialog = ({
       setCategory(editingTx.category || '');
       setAmount(String(editingTx.amount));
       setDescription(editingTx.description || '');
-      setIsPrivate((editingTx as any).is_private || false);
+      setIsPrivate(editingTx.is_private || false);
     }
   }, [editingTx]);
 
-  const isFromImport = editingTx && ((editingTx as any).source === 'import' || (editingTx as any).source === 'upload');
+  const isFromImport = editingTx && (editingTx.source === 'import' || editingTx.source === 'upload');
 
   const handleSave = () => {
     if (!editingTx) return;
-    const updates: any = {
+    const updates: TransactionUpdate = {
       category: category || null,
       description: description.trim() || null,
       is_private: isPrivate,

@@ -1,11 +1,27 @@
 import { describe, it, expect } from "vitest";
 import { buildFinanceDashboardData, FinanceFilters, AccountRecord, TransactionRecord } from "../lib/finance-dashboard";
-import { startOfMonth, endOfMonth, format } from "date-fns";
+import { format } from "date-fns";
 
 describe("finance-dashboard logic", () => {
   const mockAccounts: AccountRecord[] = [
-    { id: "acc1", name: "Conta Principal", type: "bank", balance: 1000 },
-    { id: "acc2", name: "Cartão de Crédito", type: "credit", balance: -500 },
+    { 
+      id: "acc1", 
+      name: "Conta Principal", 
+      type: "bank", 
+      balance: 1000, 
+      user_id: "user1", 
+      created_at: new Date().toISOString(),
+      linked_card_id: null
+    },
+    { 
+      id: "acc2", 
+      name: "Cartão de Crédito", 
+      type: "wallet", 
+      balance: -500, 
+      user_id: "user1", 
+      created_at: new Date().toISOString(),
+      linked_card_id: null
+    },
   ];
 
   const now = new Date();
@@ -20,6 +36,9 @@ describe("finance-dashboard logic", () => {
       created_at: `${currentMonthStr}-01T10:00:00Z`,
       description: "Salário Mensal",
       type: "income",
+      user_id: "user1",
+      is_private: false,
+      source: "manual"
     },
     {
       id: "tx2",
@@ -29,6 +48,9 @@ describe("finance-dashboard logic", () => {
       created_at: `${currentMonthStr}-05T12:00:00Z`,
       description: "Supermercado",
       type: "expense",
+      user_id: "user1",
+      is_private: false,
+      source: "manual"
     },
     {
       id: "tx3",
@@ -38,6 +60,9 @@ describe("finance-dashboard logic", () => {
       created_at: `${currentMonthStr}-10T08:00:00Z`,
       description: "Netflix",
       type: "expense",
+      user_id: "user1",
+      is_private: false,
+      source: "manual"
     },
     // Transaction in previous month for trend comparison
     {
@@ -48,6 +73,9 @@ describe("finance-dashboard logic", () => {
       created_at: "2026-01-01T10:00:00Z",
       description: "Old Tx",
       type: "expense",
+      user_id: "user1",
+      is_private: false,
+      source: "manual"
     }
   ];
 
@@ -91,8 +119,6 @@ describe("finance-dashboard logic", () => {
     const revenueKpi = data.kpis.find(k => k.title === "Receita Operacional");
     expect(revenueKpi).toBeDefined();
     expect(revenueKpi?.value).toBe(2000);
-    // Since there were no previous transactions in the "previous period" (last month relative to now)
-    // the change might be 100 or 0 depending on date.
   });
 
   it("should build correct waterfall data", () => {
