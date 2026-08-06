@@ -37,7 +37,7 @@ const DashboardPage = () => {
         .from('group_members')
         .select('group_id, groups!inner(type)')
         .eq('user_id', user!.id);
-      return (data || []).some((g: any) => g.groups?.type === 'family');
+      return (data || []).some((g) => (g.groups as { type: string }).type === 'family');
     },
     enabled: !!user,
   });
