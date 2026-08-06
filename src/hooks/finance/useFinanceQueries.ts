@@ -69,7 +69,7 @@ export const useLoans = (userId?: string) => {
     queryFn: async () => {
       if (!userId) return [];
       const { data } = await supabase.from('loans').select('*').eq('user_id', userId).eq('is_active', true).order('created_at', { ascending: false });
-      return data || [];
+      return (data || []) as Loan[];
     },
     enabled: !!userId,
   });
