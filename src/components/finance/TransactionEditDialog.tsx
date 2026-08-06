@@ -38,7 +38,7 @@ export const TransactionEditDialog = ({
       setCategory(editingTx.category || '');
       setAmount(String(editingTx.amount));
       setDescription(editingTx.description || '');
-      setIsPrivate((editingTx as any).is_private || false);
+      setIsPrivate(editingTx.is_private || false);
     }
   }, [editingTx]);
 
