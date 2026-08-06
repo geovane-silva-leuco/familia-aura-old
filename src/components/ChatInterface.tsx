@@ -32,7 +32,7 @@ interface ActionData {
   from_account?: string;
   to_account?: string;
   transaction_id?: string;
-  updates?: Record<string, any>;
+  updates?: Record<string, string | number | boolean | null>;
   remind_at?: string;
   recurrence?: string | null;
   is_private?: boolean;
