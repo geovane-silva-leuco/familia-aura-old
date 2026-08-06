@@ -45,7 +45,7 @@ export const TransactionList = ({
                 <span>{format(new Date(tx.created_at), 'dd/MM/yy HH:mm')}</span>
                 <span>•</span>
                 <span className="truncate max-w-[100px]">{accountMap[tx.account_id] || 'Conta removida'}</span>
-                {(tx as any).source === 'notification' && (
+                {tx.source === 'notification' && (
                   <>
                     <span>•</span>
                     <span className="text-primary/70">Notificação</span>
