@@ -257,7 +257,7 @@ const processAction = async (action: ActionData, userId: string) => {
         recurrence: action.recurrence || null,
       }).select('id').single();
 
-      await logActivity(userId, 'create', 'reminder', (rem as any)?.id || null, 'aura', {
+      await logActivity(userId, 'create', 'reminder', rem?.id || null, 'aura', {
         title: action.title, remind_at: action.remind_at, recurrence: action.recurrence,
       });
 
