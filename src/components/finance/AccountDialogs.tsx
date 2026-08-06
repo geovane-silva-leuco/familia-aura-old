@@ -5,6 +5,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AccountRecord } from '@/lib/finance-dashboard';
+import { Database } from '@/integrations/supabase/types';
+
+type CreditCard = Database['public']['Tables']['credit_cards']['Row'];
 
 interface AccountDialogsProps {
   isAddOpen: boolean;
@@ -14,7 +17,7 @@ interface AccountDialogsProps {
   editingAccount: AccountRecord | null;
   onAdd: (name: string, type: string) => void;
   onUpdate: (id: string, name: string, type: string, linkedCardId: string) => void;
-  creditCards: any[];
+  creditCards: CreditCard[];
 }
 
 export const AccountDialogs = ({
