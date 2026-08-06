@@ -271,7 +271,7 @@ const GroupsPage = () => {
         </Card>
       ) : (
         <div className="grid md:grid-cols-2 gap-4">
-          {groups.map((group: any) => (
+          {groups.map((group) => (
             <motion.div key={group.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
               <Card className="p-5 shadow-soft border-border">
                 <div className="flex items-center justify-between mb-3">
