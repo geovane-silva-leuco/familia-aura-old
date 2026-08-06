@@ -192,7 +192,7 @@ const processAction = async (action: ActionData, userId: string) => {
               .order('created_at', { ascending: false })
               .limit(10);
 
-            const target = oldTx?.find((t: any) =>
+            const target = (oldTx || []).find((t) =>
               action.description && t.description?.toLowerCase().includes(action.description.toLowerCase())
             ) || oldTx?.[0];
 
