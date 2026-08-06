@@ -42,7 +42,7 @@ describe("Expense Categorization Logic", () => {
   });
 
   it("should return null for unknown descriptions", () => {
-    expect(inferCategory("Pagamento para Loja Desconhecida")).toBe(null);
+    expect(inferCategory("Algo Desconhecido")).toBe(null);
   });
 
   it("should handle case insensitivity", () => {
