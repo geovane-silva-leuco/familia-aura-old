@@ -134,7 +134,7 @@ const Auth = () => {
         toast.error(result.error.message || 'Erro ao conectar com Google');
         setGoogleLoading(false);
       }
-    } catch (err: any) {
+    } catch (err) {
       console.error('[Auth] Google OAuth exception:', err);
       toast.error('Erro ao conectar com Google');
       setGoogleLoading(false);
