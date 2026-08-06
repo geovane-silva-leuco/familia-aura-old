@@ -33,7 +33,8 @@ async function refreshGoogleToken(refreshToken: string): Promise<{ access_token:
 }
 
 // Get valid Google access token for a user
-async function getGoogleAccessToken(supabaseAdmin: any, userId: string): Promise<string | null> { // deno-lint-ignore no-explicit-any
+// deno-lint-ignore no-explicit-any
+async function getGoogleAccessToken(supabaseAdmin: any, userId: string): Promise<string | null> {
   const { data: tokens } = await supabaseAdmin
     .from("google_tokens")
     .select("*")
