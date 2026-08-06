@@ -114,7 +114,10 @@ const GroupsPage = () => {
       setInviteDialogOpen(false);
       queryClient.invalidateQueries({ queryKey: ['group-invitations'] });
     },
-    onError: (e: any) => toast.error(e.message),
+    onError: (e) => {
+      const error = e as Error;
+      toast.error(error.message);
+    },
   });
 
   const respondInvitation = useMutation({
