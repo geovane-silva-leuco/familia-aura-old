@@ -90,7 +90,7 @@ const getOrCreateDefaultAccount = async (userId: string): Promise<string | undef
 
 const logActivity = async (
   userId: string, actionType: string, entityType: string,
-  entityId: string | null, source: string, details: Record<string, any>
+  entityId: string | null, source: string, details: Record<string, string | number | boolean | null>
 ) => {
   await supabase.from('activity_logs').insert({
     user_id: userId, action_type: actionType, entity_type: entityType,
