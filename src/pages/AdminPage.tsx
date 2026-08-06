@@ -14,6 +14,10 @@ import { format } from 'date-fns';
 import { motion } from 'framer-motion';
 import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
+import { Database } from '@/integrations/supabase/types';
+
+type Profile = Database['public']['Tables']['profiles']['Row'];
+type AdminLog = Database['public']['Tables']['admin_logs']['Row'];
 
 interface EditingProfile {
   id: string;
