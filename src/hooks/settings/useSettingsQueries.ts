@@ -3,7 +3,9 @@ import { supabase } from '@/integrations/supabase/client';
 import { Database } from '@/integrations/supabase/types';
 
 type Profile = Database['public']['Tables']['profiles']['Row'];
+type IncomeSource = Database['public']['Tables']['income_sources']['Row'];
 type CreditCard = Database['public']['Tables']['credit_cards']['Row'];
+type AlertPreferences = Database['public']['Tables']['alert_preferences']['Row'];
 
 export const useProfile = (userId?: string) => {
   return useQuery({
@@ -28,12 +30,12 @@ export const useIncomeSources = (userId?: string) => {
     queryFn: async () => {
       if (!userId) return [];
       const { data, error } = await supabase
-        .from('income_sources' as any)
+        .from('income_sources')
         .select('*')
         .eq('user_id', userId)
         .order('created_at');
       if (error) throw error;
-      return data as any[];
+      return data as IncomeSource[];
     },
     enabled: !!userId,
   });
@@ -62,12 +64,12 @@ export const useAlertPreferences = (userId?: string) => {
     queryFn: async () => {
       if (!userId) return null;
       const { data, error } = await supabase
-        .from('alert_preferences' as any)
+        .from('alert_preferences')
         .select('*')
         .eq('user_id', userId)
         .maybeSingle();
       if (error) throw error;
-      return data as any;
+      return data as AlertPreferences | null;
     },
     enabled: !!userId,
   });
