@@ -23,7 +23,7 @@ function parseNotification(
     return { skipped: true, reason: "Valor não encontrado na notificação" };
   }
 
-  let rawAmount = match[pattern.amount_group].replace(/\./g, "").replace(",", ".");
+  const rawAmount = match[pattern.amount_group].replace(/\./g, "").replace(",", ".");
   const amount = parseFloat(rawAmount);
   if (isNaN(amount) || amount <= 0) {
     return { skipped: true, reason: "Valor inválido" };

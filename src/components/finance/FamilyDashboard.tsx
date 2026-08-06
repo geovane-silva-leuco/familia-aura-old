@@ -6,6 +6,21 @@ import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { motion } from 'framer-motion';
 import { formatCurrency } from '@/lib/finance-dashboard';
+import { Database } from '@/integrations/supabase/types';
+
+type GroupRow = Database['public']['Tables']['groups']['Row'];
+
+type Transaction = Database['public']['Tables']['transactions']['Row'];
+type Account = Database['public']['Tables']['accounts']['Row'];
+
+interface FamilyMember {
+  user_id: string;
+  profiles: {
+    name: string | null;
+    last_name: string | null;
+    avatar_url: string | null;
+  } | null;
+}
 
 export const FamilyDashboard = () => {
   const { user } = useAuth();
@@ -21,8 +36,8 @@ export const FamilyDashboard = () => {
         .eq('user_id', user!.id);
 
       const familyGroupIds = (myGroups || [])
-        .filter((g: any) => g.groups?.type === 'family')
-        .map((g: any) => g.group_id);
+        .filter((g) => (g.groups as unknown as GroupRow)?.type === 'family')
+        .map((g) => g.group_id);
 
       if (familyGroupIds.length === 0) return [];
 
@@ -35,7 +50,7 @@ export const FamilyDashboard = () => {
 
       // Deduplicate by user_id
       const seen = new Set<string>();
-      return (members || []).filter((m: any) => {
+      return (members as unknown as FamilyMember[] || []).filter((m) => {
         if (seen.has(m.user_id)) return false;
         seen.add(m.user_id);
         return true;
@@ -49,14 +64,14 @@ export const FamilyDashboard = () => {
     queryKey: ['family-transactions', user?.id, familyMembers.length],
     queryFn: async () => {
       if (familyMembers.length === 0) return [];
-      const memberIds = familyMembers.map((m: any) => m.user_id);
+      const memberIds = familyMembers.map((m) => m.user_id);
       const { data } = await supabase
         .from('transactions')
         .select('*')
         .in('user_id', memberIds)
         .order('created_at', { ascending: false })
         .limit(50);
-      return data || [];
+      return (data || []) as Transaction[];
     },
     enabled: !!user && familyMembers.length > 0,
   });
@@ -66,12 +81,12 @@ export const FamilyDashboard = () => {
     queryKey: ['family-accounts', user?.id, familyMembers.length],
     queryFn: async () => {
       if (familyMembers.length === 0) return [];
-      const memberIds = familyMembers.map((m: any) => m.user_id);
+      const memberIds = familyMembers.map((m) => m.user_id);
       const { data } = await supabase
         .from('accounts')
         .select('*')
         .in('user_id', memberIds);
-      return data || [];
+      return (data || []) as Account[];
     },
     enabled: !!user && familyMembers.length > 0,
   });
@@ -81,7 +96,7 @@ export const FamilyDashboard = () => {
     queryKey: ['accounts', user?.id],
     queryFn: async () => {
       const { data } = await supabase.from('accounts').select('*').eq('user_id', user!.id);
-      return data || [];
+      return (data || []) as Account[];
     },
     enabled: !!user,
   });
@@ -95,7 +110,7 @@ export const FamilyDashboard = () => {
         .eq('user_id', user!.id)
         .order('created_at', { ascending: false })
         .limit(50);
-      return data || [];
+      return (data || []) as Transaction[];
     },
     enabled: !!user,
   });
@@ -106,8 +121,8 @@ export const FamilyDashboard = () => {
   const totalFamilyBalance = allAccounts.reduce((s, a) => s + Number(a.balance), 0);
 
   // Combine non-private own + family transactions
-  const myPublicTransactions = myTransactions.filter((t: any) => !t.is_private);
-  const allTransactions = [...myPublicTransactions, ...familyTransactions]
+  const myPublicTransactions = (myTransactions as Transaction[]).filter((t) => !t.is_private);
+  const allTransactions = [...myPublicTransactions, ...(familyTransactions as Transaction[])]
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
     .slice(0, 20);
 
@@ -115,7 +130,7 @@ export const FamilyDashboard = () => {
   const familyExpense = allTransactions.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0);
 
   const memberNameMap: Record<string, string> = {};
-  familyMembers.forEach((m: any) => {
+  familyMembers.forEach((m) => {
     memberNameMap[m.user_id] = m.profiles?.name || 'Membro';
   });
   memberNameMap[user!.id] = 'Você';
@@ -160,7 +175,7 @@ export const FamilyDashboard = () => {
           </div>
           Você
         </div>
-        {familyMembers.map((m: any) => (
+        {familyMembers.map((m) => (
           <div key={m.user_id} className="flex items-center gap-2 px-3 py-2 rounded-xl bg-muted text-foreground text-sm font-medium shrink-0">
             <div className="w-7 h-7 rounded-full bg-accent/20 flex items-center justify-center text-xs font-bold text-accent">
               {m.profiles?.name?.[0]?.toUpperCase() || '?'}
@@ -177,7 +192,7 @@ export const FamilyDashboard = () => {
           <p className="text-sm text-muted-foreground">Sem movimentações compartilhadas.</p>
         ) : (
           <div className="space-y-2 max-h-[300px] overflow-y-auto">
-            {allTransactions.map((tx: any) => (
+            {allTransactions.map((tx) => (
               <div key={tx.id} className="flex items-center justify-between p-2 rounded-lg bg-muted">
                 <div className="flex items-center gap-2">
                   {tx.type === 'income' ? <TrendingUp className="w-4 h-4 text-finance-positive" /> : <TrendingDown className="w-4 h-4 text-finance-negative" />}

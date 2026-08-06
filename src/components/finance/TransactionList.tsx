@@ -39,13 +39,13 @@ export const TransactionList = ({
                 <p className="font-semibold text-sm text-foreground truncate">
                   {tx.description || 'Sem descrição'}
                 </p>
-                {(tx as any).is_private && <Lock className="w-3 h-3 text-muted-foreground" />}
+                {tx.is_private && <Lock className="w-3 h-3 text-muted-foreground" />}
               </div>
               <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
                 <span>{format(new Date(tx.created_at), 'dd/MM/yy HH:mm')}</span>
                 <span>•</span>
                 <span className="truncate max-w-[100px]">{accountMap[tx.account_id] || 'Conta removida'}</span>
-                {(tx as any).source === 'notification' && (
+                {tx.source === 'notification' && (
                   <>
                     <span>•</span>
                     <span className="text-primary/70">Notificação</span>
@@ -93,11 +93,11 @@ export const TransactionList = ({
               <Button
                 variant="ghost"
                 size="icon"
-                className={`w-7 h-7 rounded-full ${(tx as any).is_private ? 'text-primary' : 'text-muted-foreground'}`}
-                onClick={() => onTogglePrivate(tx.id, !(tx as any).is_private)}
-                title={(tx as any).is_private ? "Tornar público para família" : "Tornar privado"}
+                className={`w-7 h-7 rounded-full ${tx.is_private ? 'text-primary' : 'text-muted-foreground'}`}
+                onClick={() => onTogglePrivate(tx.id, !tx.is_private)}
+                title={tx.is_private ? "Tornar público para família" : "Tornar privado"}
               >
-                {(tx as any).is_private ? <Lock className="w-3 h-3" /> : <LockOpen className="w-3 h-3" />}
+                {tx.is_private ? <Lock className="w-3 h-3" /> : <LockOpen className="w-3 h-3" />}
               </Button>
             </div>
           </div>

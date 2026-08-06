@@ -150,7 +150,7 @@ export function CreditCardTab() {
     queryKey: ['custom_categories', user?.id],
     queryFn: async () => {
       const { data } = await supabase.from('custom_categories').select('name').eq('user_id', user!.id).order('name');
-      return (data || []).map((c: any) => c.name as string);
+      return (data || []).map((c) => (c as { name: string }).name);
     },
     enabled: !!user,
   });
@@ -165,13 +165,16 @@ export function CreditCardTab() {
   const saveCard = useMutation({
     mutationFn: async () => {
       if (!user || !cardName.trim()) return;
-      const payload: any = {
+      const payload: Omit<CreditCardRecord, 'id' | 'created_at'> = {
         name: cardName.trim(),
         bank: cardBank.trim() || null,
         credit_limit: parseFloat(cardLimit) || 0,
         closing_day: parseInt(cardClosingDay) || 1,
         due_day: parseInt(cardDueDay) || 10,
         user_id: user.id,
+        high_spend_alert: null,
+        limit_proximity_alert: null,
+        reward_type: null,
       };
       if (editingCard) {
         const { error } = await supabase.from('credit_cards').update(payload).eq('id', editingCard.id);
@@ -217,7 +220,7 @@ export function CreditCardTab() {
         installment_amount: Math.round(installmentAmount * 100) / 100,
         purchase_date: purchaseDate,
         category: purchaseCategory || null,
-      } as any);
+      });
       if (error) throw error;
     },
     onSuccess: () => {
@@ -225,7 +228,7 @@ export function CreditCardTab() {
       toast.success('Compra registrada!');
       resetPurchaseForm();
     },
-    onError: (e: any) => toast.error(e.message || 'Erro ao registrar compra.'),
+    onError: (e) => toast.error((e as Error).message || 'Erro ao registrar compra.'),
   });
 
   const deletePurchase = useMutation({

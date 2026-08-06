@@ -14,7 +14,8 @@ import { formatCurrency } from '@/lib/finance-dashboard';
 
 const DashboardPage = () => {
   const { user } = useAuth();
-  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null); // Keep any for BeforeInstallPromptEvent as it's non-standard
   const [isInstalled, setIsInstalled] = useState(false);
   const [viewMode, setViewMode] = useState<'personal' | 'family'>('personal');
 
@@ -37,7 +38,7 @@ const DashboardPage = () => {
         .from('group_members')
         .select('group_id, groups!inner(type)')
         .eq('user_id', user!.id);
-      return (data || []).some((g: any) => g.groups?.type === 'family');
+      return (data || []).some((g) => (g.groups as { type: string }).type === 'family');
     },
     enabled: !!user,
   });
@@ -152,7 +153,7 @@ const DashboardPage = () => {
                 <p className="text-sm text-muted-foreground">Nenhum evento hoje. Aproveite! 🎉</p>
               ) : (
                 <div className="space-y-2">
-                  {todayEvents.map((ev: any) => (
+                  {todayEvents.map((ev) => (
                     <div key={ev.id} className="flex items-center gap-3 p-2 rounded-lg bg-muted">
                       <div className="w-1 h-8 rounded-full bg-primary flex-shrink-0" />
                       <div className="min-w-0">
@@ -173,7 +174,7 @@ const DashboardPage = () => {
                 <p className="text-sm text-muted-foreground">Nenhuma transação ainda. Diga à Aura: "Comprei café por 5 reais"</p>
               ) : (
                 <div className="space-y-2">
-                  {recentTransactions.map((tx: any) => (
+                  {recentTransactions.map((tx) => (
                     <div key={tx.id} className="flex items-center justify-between p-2 rounded-lg bg-muted gap-2">
                       <div className="flex items-center gap-2 min-w-0 flex-1">
                         {tx.type === 'income' ? <TrendingUp className="w-4 h-4 text-primary flex-shrink-0" /> : <TrendingDown className="w-4 h-4 text-accent flex-shrink-0" />}

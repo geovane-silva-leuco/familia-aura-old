@@ -45,7 +45,7 @@ const GroupsPage = () => {
     enabled: !!user?.email,
   });
 
-  const memberIds = groups.flatMap((g: any) => g.group_members?.map((m: any) => m.user_id) || []);
+  const memberIds = groups.flatMap((g) => g.group_members?.map((m) => m.user_id) || []);
   const { data: memberProfiles = [] } = useQuery({
     queryKey: ['member-profiles', ...memberIds],
     queryFn: async () => {
@@ -58,7 +58,7 @@ const GroupsPage = () => {
 
   const getProfileName = (userId: string) => {
     if (userId === user?.id) return 'Você';
-    const p = memberProfiles.find((p: any) => p.user_id === userId);
+    const p = memberProfiles.find((p) => (p as { user_id: string }).user_id === userId);
     return p ? `${p.name} ${p.last_name || ''}`.trim() : userId.slice(0, 8);
   };
 
@@ -67,7 +67,7 @@ const GroupsPage = () => {
       if (!user || !groupName) return;
       const { data: group, error: gErr } = await supabase.from('groups').insert({
         name: groupName,
-        type: groupType as any,
+        type: groupType as 'family' | 'business',
         created_by: user.id,
       }).select('id').single();
       if (gErr) throw gErr;
@@ -75,7 +75,7 @@ const GroupsPage = () => {
         const { error: mErr } = await supabase.from('group_members').insert({
           group_id: group.id,
           user_id: user.id,
-          role: 'admin' as any,
+          role: 'admin',
         });
         if (mErr) throw mErr;
         await logActivity(user.id, 'create', 'group', group.id, { name: groupName, type: groupType });
@@ -86,7 +86,10 @@ const GroupsPage = () => {
       toast.success('Grupo criado! 🎉');
       setGroupName(''); setGroupType('family'); setDialogOpen(false);
     },
-    onError: (e: any) => toast.error(`Erro ao criar grupo: ${e.message}`),
+    onError: (e) => {
+      const error = e as Error;
+      toast.error(`Erro ao criar grupo: ${error.message}`);
+    },
   });
 
   const sendInvite = useMutation({
@@ -99,7 +102,7 @@ const GroupsPage = () => {
         group_id: invitingGroupId,
         invited_email: inviteEmail.trim().toLowerCase(),
         invited_by: user.id,
-      } as any);
+      });
       if (error) {
         if (error.code === '23505') throw new Error('Este e-mail já foi convidado para este grupo.');
         throw error;
@@ -111,7 +114,10 @@ const GroupsPage = () => {
       setInviteDialogOpen(false);
       queryClient.invalidateQueries({ queryKey: ['group-invitations'] });
     },
-    onError: (e: any) => toast.error(e.message),
+    onError: (e) => {
+      const error = e as Error;
+      toast.error(error.message);
+    },
   });
 
   const respondInvitation = useMutation({
@@ -121,13 +127,13 @@ const GroupsPage = () => {
         const { error: mErr } = await supabase.from('group_members').insert({
           group_id: groupId,
           user_id: user!.id,
-          role: 'member' as any,
+          role: 'member',
         });
         if (mErr) throw mErr;
       }
       // Update invitation status
       const { error } = await supabase.from('group_invitations')
-        .update({ status: accept ? 'accepted' : 'rejected' } as any)
+        .update({ status: accept ? 'accepted' : 'rejected' })
         .eq('id', invitationId);
       if (error) throw error;
     },
@@ -136,7 +142,10 @@ const GroupsPage = () => {
       queryClient.invalidateQueries({ queryKey: ['group-invitations'] });
       toast.success(vars.accept ? 'Você entrou no grupo! 🎉' : 'Convite recusado.');
     },
-    onError: (e: any) => toast.error(e.message),
+    onError: (e) => {
+      const error = e as Error;
+      toast.error(error.message);
+    },
   });
 
   const deleteGroup = useMutation({
@@ -182,7 +191,7 @@ const GroupsPage = () => {
       {pendingInvitations.length > 0 && (
         <div className="space-y-3">
           <h2 className="text-lg font-semibold text-foreground">Convites pendentes</h2>
-          {pendingInvitations.map((inv: any) => (
+          {pendingInvitations.map((inv) => (
             <motion.div key={inv.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
               <Card className="p-4 shadow-soft border-primary/20 bg-primary/5">
                 <div className="flex items-center justify-between">
@@ -262,7 +271,7 @@ const GroupsPage = () => {
         </Card>
       ) : (
         <div className="grid md:grid-cols-2 gap-4">
-          {groups.map((group: any) => (
+          {groups.map((group) => (
             <motion.div key={group.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
               <Card className="p-5 shadow-soft border-border">
                 <div className="flex items-center justify-between mb-3">
@@ -294,7 +303,7 @@ const GroupsPage = () => {
                 </div>
 
                 <div className="space-y-2">
-                  {group.group_members?.map((member: any) => (
+                  {group.group_members?.map((member) => (
                     <div key={member.id} className="flex items-center gap-2 text-sm">
                       {member.role === 'admin' ? <Crown className="w-3.5 h-3.5 text-accent" /> : <User className="w-3.5 h-3.5 text-muted-foreground" />}
                       <span className="text-foreground">{getProfileName(member.user_id)}</span>

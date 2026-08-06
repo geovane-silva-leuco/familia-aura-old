@@ -4,8 +4,11 @@ import { Card } from '@/components/ui/card';
 import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Bot, User, CreditCard, Calendar, Plus, Edit, Trash2, ArrowUpDown } from 'lucide-react';
+import { Bot, User, Plus, Edit, Trash2, ArrowUpDown, LucideIcon } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Database } from '@/integrations/supabase/types';
+
+type ActivityLog = Database['public']['Tables']['activity_logs']['Row'];
 
 const actionLabel: Record<string, string> = {
   create: 'Criação',
@@ -19,7 +22,7 @@ const entityLabel: Record<string, string> = {
   account: 'Conta',
 };
 
-const actionIcon: Record<string, any> = {
+const actionIcon: Record<string, LucideIcon> = {
   create: Plus,
   update: Edit,
   delete: Trash2,
@@ -37,7 +40,7 @@ const ActivityLogPage = () => {
         .eq('user_id', user!.id)
         .order('created_at', { ascending: false })
         .limit(200);
-      return data || [];
+      return (data || []) as ActivityLog[];
     },
     enabled: !!user,
   });
@@ -67,9 +70,9 @@ const ActivityLogPage = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {logs.map((log: any) => {
+              {logs.map((log) => {
                 const isAura = log.source === 'aura';
-                const details = log.details || {};
+                const details = (log.details as Record<string, string | number | boolean>) || {};
                 const ActionIcon = actionIcon[log.action_type] || Edit;
 
                 return (

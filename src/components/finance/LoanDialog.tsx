@@ -5,12 +5,15 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { AccountRecord, formatCurrency } from '@/lib/finance-dashboard';
+import { AccountRecord } from '@/lib/finance-dashboard';
+import { Database } from '@/integrations/supabase/types';
+
+type LoanInsert = Database['public']['Tables']['loans']['Insert'];
 
 interface LoanDialogProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
-  onAdd: (loanData: any) => void;
+  onAdd: (loanData: Omit<LoanInsert, 'user_id'>) => void;
   accounts: AccountRecord[];
 }
 
@@ -72,7 +75,7 @@ export const LoanDialog = ({ isOpen, onOpenChange, onAdd, accounts }: LoanDialog
           <DialogTitle>Registrar Novo Empréstimo / Financiamento</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 pt-4">
-          <Tabs value={type} onValueChange={(v: any) => setType(v)} className="w-full">
+          <Tabs value={type} onValueChange={(v) => setType(v as 'traditional' | 'pix_cartao')} className="w-full">
             <TabsList className="grid grid-cols-2 w-full">
               <TabsTrigger value="traditional">Empréstimo Tradicional</TabsTrigger>
               <TabsTrigger value="pix_cartao">Pix com Cartão</TabsTrigger>
@@ -129,7 +132,7 @@ export const LoanDialog = ({ isOpen, onOpenChange, onAdd, accounts }: LoanDialog
               <div className="p-3 rounded-lg bg-muted/30 space-y-3">
                 <div className="flex items-center justify-between">
                   <Label className="text-xs uppercase tracking-wider text-muted-foreground font-bold">Cálculo por:</Label>
-                  <Tabs value={calcMode} onValueChange={(v: any) => setLoanCalcMode(v)}>
+                  <Tabs value={calcMode} onValueChange={(v) => setLoanCalcMode(v as 'rate' | 'installment')}>
                     <TabsList className="h-7">
                       <TabsTrigger value="rate" className="text-[10px] px-2">Taxa %</TabsTrigger>
                       <TabsTrigger value="installment" className="text-[10px] px-2">Valor Parcela</TabsTrigger>

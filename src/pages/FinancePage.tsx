@@ -103,7 +103,7 @@ const FinancePage = () => {
     const pixCartaoTxs = transactions.filter(t => t.category === 'pix com cartão' && t.type === 'expense');
     const totalTaxas = taxaTxs.reduce((s, t) => s + Number(t.amount), 0);
     const totalPixCartao = pixCartaoTxs.reduce((s, t) => s + Number(t.amount), 0);
-    const loanFees = loans.reduce((s: number, l: any) => {
+    const loanFees = loans.reduce((s, l) => {
       const rate = Number(l.interest_rate) / 100;
       return s + (Number(l.total_amount) * rate);
     }, 0);
@@ -111,8 +111,8 @@ const FinancePage = () => {
   }, [transactions, loans]);
 
   const loanSummary = useMemo(() => {
-    const totalOwed = loans.reduce((s: number, l: any) => s + Number(l.total_amount) - Number(l.paid_amount), 0);
-    const totalPaid = loans.reduce((s: number, l: any) => s + Number(l.paid_amount), 0);
+    const totalOwed = loans.reduce((s, l) => s + Number(l.total_amount) - Number(l.paid_amount), 0);
+    const totalPaid = loans.reduce((s, l) => s + Number(l.paid_amount), 0);
     return { totalOwed, totalPaid, count: loans.length };
   }, [loans]);
 
@@ -334,7 +334,7 @@ const FinancePage = () => {
                 </div>
                 {loans.length > 0 && (
                   <div className="mt-6 space-y-3">
-                    {loans.slice(0, 3).map((loan: any) => (
+                    {loans.slice(0, 3).map((loan) => (
                       <div key={loan.id} className="p-3 rounded-lg bg-background/40 border border-border/50 text-xs flex justify-between items-center">
                         <span className="font-medium">{loan.description}</span>
                         <span className="text-rose-600 font-bold">{formatCurrency(Number(loan.total_amount) - Number(loan.paid_amount))}</span>

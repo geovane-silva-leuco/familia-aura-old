@@ -62,9 +62,9 @@ function parseBBTextStatement(text: string): {
   if (/banco do brasil|sisbb/i.test(headerText)) bankName = "Banco do Brasil";
 
   for (const line of lines.slice(0, 10)) {
-    const agMatch = line.match(/ag[eêě]ncia[:\s]*(\d[\d\-\.]*)/i);
+    const agMatch = line.match(/ag[eêě]ncia[:\s]*(\d[\d\-.]*)/i);
     if (agMatch) agencia = agMatch[1].trim();
-    const ctMatch = line.match(/conta[:\s]*(\d[\d\-\.]*)/i);
+    const ctMatch = line.match(/conta[:\s]*(\d[\d\-.]*)/i);
     if (ctMatch) conta = ctMatch[1].trim();
   }
 
@@ -262,8 +262,8 @@ function extractBankInfo(headerText: string): { bankName: string | null; agencia
     if (pattern.test(headerText)) { bankName = name; break; }
   }
 
-  const agenciaMatch = headerText.match(/ag[eêě]ncia[:\s]*(\d[\d\-\.xX]*)/i);
-  const contaMatch = headerText.match(/conta[:\s]*(\d[\d\-\.xX]*)/i);
+  const agenciaMatch = headerText.match(/ag[eêě]ncia[:\s]*(\d[\d\-.xX]*)/i);
+  const contaMatch = headerText.match(/conta[:\s]*(\d[\d\-.xX]*)/i);
 
   return {
     bankName,
@@ -365,7 +365,7 @@ RULES FOR VALOR:
       }
 
       const aiData = await aiResp.json();
-      let rawContent = (aiData.choices?.[0]?.message?.content || "")
+      const rawContent = (aiData.choices?.[0]?.message?.content || "")
         .replace(/```csv\n?/g, "").replace(/```\n?/g, "").replace(/```json\n?/g, "").trim();
 
       const aiLines = rawContent.split("\n");
@@ -444,7 +444,7 @@ RULES FOR VALOR:
       .eq("account_id", account!.id);
 
     const existingSet = new Set(
-      (existingTx || []).map((t: any) => `${t.description}|${t.amount}|${t.type}|${t.created_at?.slice(0, 10)}`)
+      (existingTx || []).map((t) => `${t.description}|${t.amount}|${t.type}|${t.created_at?.slice(0, 10)}`)
     );
 
     const newTxs = transactions.filter((tx) => {
@@ -514,8 +514,9 @@ RULES FOR VALOR:
       }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
-  } catch (error: any) {
-    console.error("Statement processing error:", error);
+  } catch (error) {
+    const err = error as Error;
+    console.error("Statement processing error:", err);
     return new Response(
       JSON.stringify({ error: error.message || "Erro ao processar extrato" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }

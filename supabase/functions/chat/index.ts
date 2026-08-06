@@ -37,7 +37,7 @@ serve(async (req) => {
     const userId = user.id;
 
     // Parse and validate input
-    let body: any;
+    let body: { messages: Record<string, unknown>[]; accounts?: Record<string, unknown>[]; folderInstructions?: string };
     try {
       body = await req.json();
     } catch {
@@ -55,7 +55,7 @@ serve(async (req) => {
     }
 
     // P1 FIX: Limit message count and content length
-    const sanitizedMessages = messages.slice(-MAX_MESSAGES).map((m: any) => ({
+    const sanitizedMessages = messages.slice(-MAX_MESSAGES).map((m) => ({
       role: m.role === "assistant" ? "assistant" : "user",
       content: typeof m.content === "string" ? m.content.slice(0, MAX_MESSAGE_LENGTH) : "",
     }));
@@ -66,7 +66,7 @@ serve(async (req) => {
     const now = new Date();
     const brTime = now.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
 
-    const accountsList = (accounts || []).map((a: any) => `- ${a.name} (${a.type}, saldo: R$${Number(a.balance).toFixed(2)})`).join('\n');
+    const accountsList = (accounts || []).map((a) => `- ${a.name} (${a.type}, saldo: R$${Number(a.balance).toFixed(2)})`).join('\n');
 
     // Sanitize folderInstructions
     const safeFolderInstructions = typeof folderInstructions === "string" ? folderInstructions.slice(0, 2000) : "";

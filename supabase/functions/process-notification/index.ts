@@ -26,7 +26,7 @@ export function parseNotification(
   }
 
   // Parse amount (Brazilian format: 1.500,00 -> 1500.00)
-  let rawAmount = match[pattern.amount_group].replace(/\./g, "").replace(",", ".");
+  const rawAmount = match[pattern.amount_group].replace(/\./g, "").replace(",", ".");
   const amount = parseFloat(rawAmount);
   if (isNaN(amount) || amount <= 0) {
     return { skipped: true, reason: "Valor inválido" };
@@ -190,8 +190,9 @@ Deno.serve(async (req) => {
       JSON.stringify(result),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
-  } catch (error: any) {
-    console.error("Notification processing error:", error);
+  } catch (error) {
+    const err = error as Error;
+    console.error("Notification processing error:", err);
     return new Response(
       JSON.stringify({ error: error.message || "Erro ao processar notificação" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }

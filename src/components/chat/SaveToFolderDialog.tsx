@@ -9,9 +9,12 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+import { Database } from '@/integrations/supabase/types';
+
+type MessageInsert = Database['public']['Tables']['messages']['Insert'];
 
 interface FolderMessage {
-  action: any;
+  action: Database['public']['Tables']['messages']['Row']['action'];
   content: string;
   intent: string | null;
 }
@@ -103,10 +106,10 @@ const SaveToFolderDialog = ({ message, onFolderSelected, onOpenChange, open }: S
         action: message.action,
         content: message.content,
         folder_id: folder.id,
-        intent: message.intent as any,
+        intent: message.intent as MessageInsert['intent'],
         role: 'assistant',
         user_id: user.id,
-      } as any);
+      });
 
       if (messageError) throw messageError;
 

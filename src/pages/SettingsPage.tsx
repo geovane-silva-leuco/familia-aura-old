@@ -9,6 +9,7 @@ import { Switch } from '@/components/ui/switch';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { LogOut, User, CreditCard, Bell, DollarSign, Plus, Pencil, Trash2, X, Loader2, ShieldAlert, Calendar, Save } from 'lucide-react';
 import { toast } from 'sonner';
+import { Database } from '@/integrations/supabase/types';
 
 import { ProfileSection } from '@/components/settings/ProfileSection';
 import { IncomeForm } from '@/components/settings/IncomeForm';
@@ -57,9 +58,9 @@ const SettingsPage = () => {
   const [profile, setProfile] = useState({ name: '', last_name: '', birth_date: '', marital_status: '', phone: '' });
   const [alerts, setAlerts] = useState({ group_messages: true, card_alerts: true, expense_alerts: true, weekly_summary: true });
   
-  const [editingIncome, setEditingIncome] = useState<any | null>(null);
+  const [editingIncome, setEditingIncome] = useState<{ id?: string; name: string; type: string; amount: number; description: string } | null>(null);
   const [showIncomeForm, setShowIncomeForm] = useState(false);
-  const [editingCard, setEditingCard] = useState<any | null>(null);
+  const [editingCard, setEditingCard] = useState<{ id?: string; name: string; bank: string; closing_day: number; due_day: number; credit_limit: number; reward_type: string; high_spend_alert: number; limit_proximity_alert: number } | null>(null);
   const [showCardForm, setShowCardForm] = useState(false);
   
   const [calendarSync, setCalendarSync] = useState(false);
@@ -76,7 +77,7 @@ const SettingsPage = () => {
   const checkGoogleConnection = async () => {
     setCheckingGoogle(true);
     const { data: tokens } = await supabase
-      .from('google_tokens' as any)
+      .from('google_tokens')
       .select('id')
       .eq('user_id', user!.id)
       .maybeSingle();
@@ -93,7 +94,7 @@ const SettingsPage = () => {
         marital_status: profileData.marital_status || '',
         phone: profileData.phone || '',
       });
-      setCalendarSync((profileData as any).calendar_sync_enabled || false);
+      setCalendarSync(profileData.calendar_sync_enabled || false);
     }
     if (alertPrefs) {
       setAlerts({
@@ -286,7 +287,7 @@ const SettingsPage = () => {
                       checked={calendarSync}
                       onCheckedChange={async (checked) => {
                         setSyncLoading(true);
-                        await supabase.from('profiles').update({ calendar_sync_enabled: checked } as any).eq('user_id', user!.id);
+                        await supabase.from('profiles').update({ calendar_sync_enabled: checked }).eq('user_id', user!.id);
                         setCalendarSync(checked);
                         setSyncLoading(false);
                         await logActivity(user!.id, 'update', 'calendar_sync', null, { enabled: checked }, 'settings');
@@ -305,8 +306,8 @@ const SettingsPage = () => {
                           className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                           onClick={async () => {
                             setSyncLoading(true);
-                            await supabase.from('google_tokens' as any).delete().eq('user_id', user!.id);
-                            await supabase.from('profiles').update({ calendar_sync_enabled: false } as any).eq('user_id', user!.id);
+                            await supabase.from('google_tokens').delete().eq('user_id', user!.id);
+                            await supabase.from('profiles').update({ calendar_sync_enabled: false }).eq('user_id', user!.id);
                             setGoogleConnected(false);
                             setCalendarSync(false);
                             setSyncLoading(false);

@@ -49,8 +49,9 @@ export async function processNotification(notification: {
 
     if (error) throw error;
     return data;
-  } catch (err: any) {
-    console.error("Erro ao processar notificação:", err);
-    return { success: false, reason: err.message };
+  } catch (err) {
+    const error = err as Error;
+    console.error("Erro ao processar notificação:", error);
+    return { success: false, reason: error.message };
   }
 }

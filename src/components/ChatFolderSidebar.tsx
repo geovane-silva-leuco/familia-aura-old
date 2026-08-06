@@ -61,7 +61,7 @@ const ChatFolderSidebar = ({ activeFolderId, onSelectFolder }: ChatFolderSidebar
       setNewName('');
       toast.success('Pasta criada!');
     },
-    onError: (err: any) => toast.error(err.message),
+    onError: (err: Error) => toast.error(err.message),
   });
 
   const updateFolder = useMutation({

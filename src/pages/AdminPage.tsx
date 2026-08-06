@@ -14,6 +14,10 @@ import { format } from 'date-fns';
 import { motion } from 'framer-motion';
 import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
+import { Database } from '@/integrations/supabase/types';
+
+type Profile = Database['public']['Tables']['profiles']['Row'];
+type AdminLog = Database['public']['Tables']['admin_logs']['Row'];
 
 interface EditingProfile {
   id: string;
@@ -36,7 +40,7 @@ const AdminPage = () => {
     queryKey: ['admin-profiles'],
     queryFn: async () => {
       const { data } = await supabase.from('profiles').select('*').order('created_at', { ascending: false });
-      return data || [];
+      return (data || []) as Profile[];
     },
     enabled: isAdmin,
   });
@@ -45,19 +49,19 @@ const AdminPage = () => {
     queryKey: ['admin-logs'],
     queryFn: async () => {
       const { data } = await supabase.from('admin_logs').select('*').order('created_at', { ascending: false }).limit(20);
-      return data || [];
+      return (data || []) as AdminLog[];
     },
     enabled: isAdmin,
   });
 
-  const logAction = async (action: string, targetUserId?: string, details?: any) => {
+  const logAction = async (action: string, targetUserId?: string, details?: Record<string, unknown>) => {
     if (!user) return;
-    await supabase.from('admin_logs').insert({
+    await supabase.from('admin_logs').insert([{
       admin_id: user.id,
       action,
       target_user_id: targetUserId || null,
-      details: details || null,
-    });
+      details: (details as any) || null, // eslint-disable-line @typescript-eslint/no-explicit-any
+    }]);
     queryClient.invalidateQueries({ queryKey: ['admin-logs'] });
   };
 
@@ -67,7 +71,7 @@ const AdminPage = () => {
         name: profile.name,
         last_name: profile.last_name,
         phone: profile.phone,
-        user_type: profile.user_type as any,
+        user_type: profile.user_type as Profile['user_type'],
         marital_status: profile.marital_status,
       }).eq('id', profile.id);
       if (error) throw error;
@@ -86,7 +90,7 @@ const AdminPage = () => {
 
   if (!isAdmin) return <Navigate to="/app" replace />;
 
-  const filtered = profiles.filter((p: any) =>
+  const filtered = (profiles as Profile[]).filter((p) =>
     p.name?.toLowerCase().includes(search.toLowerCase()) ||
     p.last_name?.toLowerCase().includes(search.toLowerCase()) ||
     p.phone?.includes(search) ||
@@ -120,9 +124,9 @@ const AdminPage = () => {
         <Card className="p-4 shadow-soft border-border">
           <p className="text-xs text-muted-foreground">Tipos de usuário</p>
           <p className="text-sm text-foreground mt-1">
-            {profiles.filter((p: any) => p.user_type === 'individual').length} individual,{' '}
-            {profiles.filter((p: any) => p.user_type === 'family').length} família,{' '}
-            {profiles.filter((p: any) => p.user_type === 'business').length} empresa
+            {(profiles as Profile[]).filter((p) => p.user_type === 'individual').length} individual,{' '}
+            {(profiles as Profile[]).filter((p) => p.user_type === 'family').length} família,{' '}
+            {(profiles as Profile[]).filter((p) => p.user_type === 'business').length} empresa
           </p>
         </Card>
       </div>
@@ -143,7 +147,7 @@ const AdminPage = () => {
           <p className="text-sm text-muted-foreground">Carregando...</p>
         ) : (
           <div className="space-y-2 max-h-[400px] overflow-y-auto">
-            {filtered.map((profile: any) => (
+            {(filtered as Profile[]).map((profile) => (
               <motion.div key={profile.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center justify-between p-3 rounded-lg bg-muted">
                 <div className="flex items-center gap-3">
                   <div className="w-9 h-9 rounded-full bg-background flex items-center justify-center text-sm font-bold text-foreground">
@@ -240,7 +244,7 @@ const AdminPage = () => {
           <p className="text-sm text-muted-foreground">Nenhuma ação registrada ainda.</p>
         ) : (
           <div className="space-y-2 max-h-[300px] overflow-y-auto">
-            {logs.map((log: any) => (
+            {(logs as AdminLog[]).map((log) => (
               <div key={log.id} className="flex items-center gap-3 p-2 rounded-lg bg-muted text-sm">
                 <Clock className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                 <span className="text-foreground">{log.action}</span>

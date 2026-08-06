@@ -1,4 +1,30 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
+
+interface SpeechRecognitionEvent extends Event {
+  results: {
+    [index: number]: {
+      [index: number]: {
+        transcript: string;
+      };
+      isFinal: boolean;
+    };
+  };
+}
+
+interface SpeechRecognitionErrorEvent extends Event {
+  error: string;
+}
+
+interface SpeechRecognition extends EventTarget {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onresult: (event: SpeechRecognitionEvent) => void;
+  onerror: (event: SpeechRecognitionErrorEvent) => void;
+  onend: (event: Event) => void;
+  start: () => void;
+  stop: () => void;
+}
 import { useAuth } from '@/hooks/useAuth';
 import { pushEventToGoogle } from '@/lib/googleCalendar';
 import { supabase } from '@/integrations/supabase/client';
@@ -10,17 +36,18 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import ReactMarkdown from 'react-markdown';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Database } from '@/integrations/supabase/types';
 
-interface Message {
-  id: string;
-  content: string;
-  role: string;
-  intent: string | null;
-  action: any;
-  created_at: string;
+type MessageRow = Database['public']['Tables']['messages']['Row'];
+type MessageInsert = Database['public']['Tables']['messages']['Insert'];
+type TransactionRow = Database['public']['Tables']['transactions']['Row'];
+
+interface Message extends Omit<MessageRow, 'action'> {
+  action: ActionData | null;
 }
 
 interface ActionData {
+  [key: string]: string | number | boolean | Record<string, string | number | boolean | null> | null | undefined;
   type: 'expense' | 'income' | 'event' | 'update_transaction' | 'delete_transaction' | 'transfer' | 'reminder';
   amount?: number;
   category?: string;
@@ -33,7 +60,7 @@ interface ActionData {
   from_account?: string;
   to_account?: string;
   transaction_id?: string;
-  updates?: Record<string, any>;
+  updates?: Record<string, string | number | boolean | null>;
   remind_at?: string;
   recurrence?: string | null;
   is_private?: boolean;
@@ -91,7 +118,7 @@ const getOrCreateDefaultAccount = async (userId: string): Promise<string | undef
 
 const logActivity = async (
   userId: string, actionType: string, entityType: string,
-  entityId: string | null, source: string, details: Record<string, any>
+  entityId: string | null, source: string, details: Record<string, string | number | boolean | null>
 ) => {
   await supabase.from('activity_logs').insert({
     user_id: userId, action_type: actionType, entity_type: entityType,
@@ -167,7 +194,7 @@ const processAction = async (action: ActionData, userId: string) => {
         type: action.type, category: action.category || 'outros',
         description: action.description || '',
         is_private: action.is_private || false,
-      } as any).select('id').single();
+      }).select('id').single();
 
       await supabase.from('accounts').update({ balance: newBalance }).eq('id', accountId);
 
@@ -179,10 +206,11 @@ const processAction = async (action: ActionData, userId: string) => {
       toast.success(`${action.type === 'expense' ? '💸 Gasto' : '💰 Receita'} registrado: R$ ${action.amount!.toFixed(2)} - ${action.description}`);
     } else if (action.type === 'update_transaction') {
       if (action.updates) {
-        const updates: Record<string, any> = { ...action.updates };
+        const updates: Record<string, string | number | boolean | null> = { ...action.updates };
 
         if (updates.account_name) {
-          const newAccount = await getAccountByName(userId, updates.account_name);
+          const accountName = String(updates.account_name);
+          const newAccount = await getAccountByName(userId, accountName);
           if (newAccount) {
             updates.account_id = newAccount.id;
 
@@ -191,15 +219,15 @@ const processAction = async (action: ActionData, userId: string) => {
               .select('*, accounts!inner(name, balance)')
               .eq('user_id', userId)
               .order('created_at', { ascending: false })
-              .limit(10);
+              .limit(10) as unknown as { data: (TransactionRow & { accounts: { name: string; balance: number } })[] | null };
 
-            const target = oldTx?.find((t: any) =>
+            const target = (oldTx || []).find((t) =>
               action.description && t.description?.toLowerCase().includes(action.description.toLowerCase())
             ) || oldTx?.[0];
 
             if (target) {
               const oldDelta = target.type === 'income' ? -target.amount : target.amount;
-              await supabase.from('accounts').update({ balance: (target as any).accounts.balance + oldDelta }).eq('id', target.account_id);
+              await supabase.from('accounts').update({ balance: target.accounts.balance + oldDelta }).eq('id', target.account_id);
 
               const newDelta = target.type === 'income' ? target.amount : -target.amount;
               const { data: newAccData } = await supabase.from('accounts').select('balance').eq('id', newAccount.id).single();
@@ -211,7 +239,7 @@ const processAction = async (action: ActionData, userId: string) => {
 
               await logActivity(userId, 'update', 'transaction', target.id, 'aura', {
                 description: target.description,
-                old_account: (target as any).accounts.name,
+                old_account: target.accounts.name,
                 new_account: newAccount.name,
               });
 
@@ -237,7 +265,7 @@ const processAction = async (action: ActionData, userId: string) => {
       // Push to Google Calendar in background if user has sync enabled
       if (ev?.id) {
         const { data: profile } = await supabase.from('profiles').select('calendar_sync_enabled').eq('user_id', userId).single();
-        if ((profile as any)?.calendar_sync_enabled) {
+        if (profile?.calendar_sync_enabled) {
           pushEventToGoogle(ev.id, {
             title: action.title!,
             description: action.description,
@@ -250,22 +278,23 @@ const processAction = async (action: ActionData, userId: string) => {
         }
       }
     } else if (action.type === 'reminder') {
-      const { data: rem } = await supabase.from('reminders' as any).insert({
+      const { data: rem } = await supabase.from('reminders').insert({
         user_id: userId,
         title: action.title!,
         remind_at: action.remind_at!,
         description: action.description || null,
         recurrence: action.recurrence || null,
-      } as any).select('id').single();
+      }).select('id').single();
 
-      await logActivity(userId, 'create', 'reminder', (rem as any)?.id || null, 'aura', {
+      await logActivity(userId, 'create', 'reminder', rem?.id || null, 'aura', {
         title: action.title, remind_at: action.remind_at, recurrence: action.recurrence,
       });
 
       toast.success(`🔔 Lembrete criado: ${action.title}${action.recurrence ? ' (recorrente)' : ''}`);
     }
-  } catch (err: any) {
-    toast.error('Erro ao processar ação: ' + (err.message || 'desconhecido'));
+  } catch (err) {
+    const error = err as Error;
+    toast.error('Erro ao processar ação: ' + (error.message || 'desconhecido'));
   }
 };
 
@@ -283,7 +312,7 @@ const ChatInterface = ({ compact = false, folderId = null }: ChatInterfaceProps)
   const [pendingVoiceText, setPendingVoiceText] = useState('');
   const [isSpeaking, setIsSpeaking] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const recognitionRef = useRef<any>(null);
+  const recognitionRef = useRef<SpeechRecognition | null>(null);
   const queryClient = useQueryClient();
 
   const { data: messages = [] } = useQuery({
@@ -303,7 +332,7 @@ const ChatInterface = ({ compact = false, folderId = null }: ChatInterfaceProps)
       }
       const { data, error } = await query;
       if (error) throw error;
-      return data as Message[];
+      return (data || []) as unknown as Message[];
     },
     enabled: !!user,
   });
@@ -320,13 +349,15 @@ const ChatInterface = ({ compact = false, folderId = null }: ChatInterfaceProps)
         intent: null,
         action: null,
         created_at: new Date().toISOString(),
+        user_id: user.id,
+        folder_id: folderId,
       };
       queryClient.setQueryData<Message[]>(
         ['messages', user.id, folderId],
         (old = []) => [...old, optimisticMsg]
       );
 
-      await supabase.from('messages').insert({ user_id: user.id, content, role: 'user', folder_id: folderId } as any);
+      await supabase.from('messages').insert({ user_id: user.id, content, role: 'user', folder_id: folderId });
 
       setIsStreaming(true);
       setStreamingContent('');
@@ -409,9 +440,9 @@ const ChatInterface = ({ compact = false, folderId = null }: ChatInterfaceProps)
       await supabase.from('messages').insert([{
         user_id: user.id, content: displayText, role: 'assistant',
         intent: intent as "agenda" | "financeiro" | "tarefas" | "geral",
-        action: action as any,
+        action: action as ActionData,
         folder_id: folderId,
-      } as any]);
+      }]);
 
       if (action) {
         await processAction(action, user.id);
@@ -427,10 +458,11 @@ const ChatInterface = ({ compact = false, folderId = null }: ChatInterfaceProps)
       queryClient.invalidateQueries({ queryKey: ['events'] });
       queryClient.invalidateQueries({ queryKey: ['activity_logs'] });
     },
-    onError: (err: any) => {
+    onError: (err) => {
+      const error = err as Error;
       setIsStreaming(false);
       setStreamingContent('');
-      toast.error(err.message || 'Erro ao enviar mensagem');
+      toast.error(error.message || 'Erro ao enviar mensagem');
     },
   });
 
@@ -469,8 +501,9 @@ const ChatInterface = ({ compact = false, folderId = null }: ChatInterfaceProps)
   };
 
   const toggleMic = useCallback(() => {
-    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SpeechRecognition) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const SpeechRecognitionClass = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognitionClass) {
       toast.error('Seu navegador não suporta reconhecimento de voz');
       return;
     }
@@ -481,12 +514,12 @@ const ChatInterface = ({ compact = false, folderId = null }: ChatInterfaceProps)
       return;
     }
 
-    const recognition = new SpeechRecognition();
+    const recognition = new SpeechRecognitionClass() as SpeechRecognition;
     recognition.lang = 'pt-BR';
     recognition.continuous = false;
     recognition.interimResults = false;
 
-    recognition.onresult = (event: any) => {
+    recognition.onresult = (event) => {
       const transcript = event.results[0][0].transcript;
       setInput(transcript);
       setPendingVoiceText(transcript);

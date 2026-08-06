@@ -106,8 +106,9 @@ export const StatementUpload = () => {
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
       queryClient.invalidateQueries({ queryKey: ['activity_logs'] });
       toast.success(`${data.inserted} lançamentos importados!`);
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      const error = err as Error;
+      toast.error(error.message);
     } finally {
       setUploading(false);
     }

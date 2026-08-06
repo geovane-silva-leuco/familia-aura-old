@@ -62,5 +62,5 @@ export function stopNotificationListener() {
 }
 
 export function isNativeApp(): boolean {
-  return !!(window as any).Capacitor?.isNativePlatform?.();
+  return !!(window as unknown as { Capacitor: { isNativePlatform: () => boolean } }).Capacitor?.isNativePlatform?.();
 }
