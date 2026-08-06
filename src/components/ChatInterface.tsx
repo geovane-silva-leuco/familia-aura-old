@@ -212,7 +212,7 @@ const processAction = async (action: ActionData, userId: string) => {
 
               await logActivity(userId, 'update', 'transaction', target.id, 'aura', {
                 description: target.description,
-                old_account: (target as any).accounts.name,
+                old_account: target.accounts.name,
                 new_account: newAccount.name,
               });
 
