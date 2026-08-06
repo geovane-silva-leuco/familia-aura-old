@@ -40,7 +40,7 @@ export const AccountDialogs = ({
     if (editingAccount) {
       setEditName(editingAccount.name);
       setEditType(editingAccount.type);
-      setEditLinkedCard((editingAccount as any).linked_card_id || 'none');
+      setEditLinkedCard(editingAccount.linked_card_id || 'none');
     }
   }, [editingAccount]);
 
