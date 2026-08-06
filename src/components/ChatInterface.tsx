@@ -14,6 +14,7 @@ import { Database } from '@/integrations/supabase/types';
 
 type MessageRow = Database['public']['Tables']['messages']['Row'];
 type MessageInsert = Database['public']['Tables']['messages']['Insert'];
+type TransactionRow = Database['public']['Tables']['transactions']['Row'];
 
 interface Message extends Omit<MessageRow, 'action'> {
   action: ActionData | null;
