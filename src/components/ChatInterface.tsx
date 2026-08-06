@@ -236,7 +236,7 @@ const processAction = async (action: ActionData, userId: string) => {
       // Push to Google Calendar in background if user has sync enabled
       if (ev?.id) {
         const { data: profile } = await supabase.from('profiles').select('calendar_sync_enabled').eq('user_id', userId).single();
-        if ((profile as any)?.calendar_sync_enabled) {
+        if (profile?.calendar_sync_enabled) {
           pushEventToGoogle(ev.id, {
             title: action.title!,
             description: action.description,
