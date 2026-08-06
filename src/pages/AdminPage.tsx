@@ -49,7 +49,7 @@ const AdminPage = () => {
     queryKey: ['admin-logs'],
     queryFn: async () => {
       const { data } = await supabase.from('admin_logs').select('*').order('created_at', { ascending: false }).limit(20);
-      return data || [];
+      return (data || []) as AdminLog[];
     },
     enabled: isAdmin,
   });
