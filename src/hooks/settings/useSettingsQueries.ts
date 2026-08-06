@@ -18,15 +18,16 @@ export const useProfile = (userId?: string) => {
   });
 };
 
-export const useUserIncome = (userId?: string) => {
+export const useIncomeSources = (userId?: string) => {
   return useQuery({
-    queryKey: ['user_income', userId],
+    queryKey: ['income_sources', userId],
     queryFn: async () => {
       if (!userId) return [];
       const { data, error } = await supabase
-        .from('user_income_sources')
+        .from('income_sources' as any)
         .select('*')
-        .eq('user_id', userId);
+        .eq('user_id', userId)
+        .order('created_at');
       if (error) throw error;
       return data;
     },
@@ -42,7 +43,25 @@ export const useUserCards = (userId?: string) => {
       const { data, error } = await supabase
         .from('credit_cards')
         .select('*')
-        .eq('user_id', userId);
+        .eq('user_id', userId)
+        .order('created_at');
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!userId,
+  });
+};
+
+export const useAlertPreferences = (userId?: string) => {
+  return useQuery({
+    queryKey: ['alert_preferences', userId],
+    queryFn: async () => {
+      if (!userId) return null;
+      const { data, error } = await supabase
+        .from('alert_preferences' as any)
+        .select('*')
+        .eq('user_id', userId)
+        .maybeSingle();
       if (error) throw error;
       return data;
     },
