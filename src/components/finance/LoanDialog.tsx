@@ -75,7 +75,7 @@ export const LoanDialog = ({ isOpen, onOpenChange, onAdd, accounts }: LoanDialog
           <DialogTitle>Registrar Novo Empréstimo / Financiamento</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 pt-4">
-          <Tabs value={type} onValueChange={(v: any) => setType(v)} className="w-full">
+          <Tabs value={type} onValueChange={(v) => setType(v as 'traditional' | 'pix_cartao')} className="w-full">
             <TabsList className="grid grid-cols-2 w-full">
               <TabsTrigger value="traditional">Empréstimo Tradicional</TabsTrigger>
               <TabsTrigger value="pix_cartao">Pix com Cartão</TabsTrigger>
