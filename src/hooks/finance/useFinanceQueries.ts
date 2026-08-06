@@ -57,7 +57,7 @@ export const useCustomCategories = (userId?: string) => {
     queryFn: async () => {
       if (!userId) return [];
       const { data } = await supabase.from('custom_categories').select('name').eq('user_id', userId).order('name');
-      return (data || []).map((c: any) => c.name as string);
+      return (data || []).map((c) => (c as unknown as CustomCategory).name);
     },
     enabled: !!userId,
   });
