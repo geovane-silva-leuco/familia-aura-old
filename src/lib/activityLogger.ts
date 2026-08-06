@@ -15,7 +15,7 @@ export const logActivity = async (
       entity_type: entityType,
       entity_id: entityId,
       source,
-      details: details as Record<string, unknown>,
+      details: details as any, // eslint-disable-line @typescript-eslint/no-explicit-any
     }]);
     if (error) throw error;
   } catch (e) {
