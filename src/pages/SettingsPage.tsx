@@ -94,7 +94,7 @@ const SettingsPage = () => {
         marital_status: profileData.marital_status || '',
         phone: profileData.phone || '',
       });
-      setCalendarSync((profileData as any).calendar_sync_enabled || false);
+      setCalendarSync(profileData.calendar_sync_enabled || false);
     }
     if (alertPrefs) {
       setAlerts({
