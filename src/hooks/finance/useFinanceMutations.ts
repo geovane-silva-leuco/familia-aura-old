@@ -33,7 +33,7 @@ export const useAccountMutations = (userId?: string) => {
   const updateAccount = useMutation({
     mutationFn: async ({ id, name, type, linked_card_id }: { id: string; name: string; type: string; linked_card_id: string }) => {
       if (!userId) return;
-      const updates: any = {
+      const updates: AccountUpdate = {
         name: name.trim(),
         type: type as 'wallet' | 'bank' | 'savings',
         linked_card_id: linked_card_id === 'none' ? null : linked_card_id,
