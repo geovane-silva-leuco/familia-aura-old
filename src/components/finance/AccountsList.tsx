@@ -1,8 +1,8 @@
-import { Building2, Edit2, PiggyBank, Trash2, Wallet } from 'lucide-react';
+import { Building2, Edit2, PiggyBank, Trash2, Wallet, LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AccountRecord, formatCurrency } from '@/lib/finance-dashboard';
 
-const accountIcons: Record<string, any> = {
+const accountIcons: Record<string, LucideIcon> = {
   bank: Building2,
   savings: PiggyBank,
   wallet: Wallet,
