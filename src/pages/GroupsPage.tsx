@@ -58,7 +58,7 @@ const GroupsPage = () => {
 
   const getProfileName = (userId: string) => {
     if (userId === user?.id) return 'Você';
-    const p = memberProfiles.find((p: any) => p.user_id === userId);
+    const p = memberProfiles.find((p) => (p as { user_id: string }).user_id === userId);
     return p ? `${p.name} ${p.last_name || ''}`.trim() : userId.slice(0, 8);
   };
 
