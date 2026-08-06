@@ -249,13 +249,13 @@ const processAction = async (action: ActionData, userId: string) => {
         }
       }
     } else if (action.type === 'reminder') {
-      const { data: rem } = await supabase.from('reminders' as any).insert({
+      const { data: rem } = await supabase.from('reminders').insert({
         user_id: userId,
         title: action.title!,
         remind_at: action.remind_at!,
         description: action.description || null,
         recurrence: action.recurrence || null,
-      } as any).select('id').single();
+      }).select('id').single();
 
       await logActivity(userId, 'create', 'reminder', (rem as any)?.id || null, 'aura', {
         title: action.title, remind_at: action.remind_at, recurrence: action.recurrence,
