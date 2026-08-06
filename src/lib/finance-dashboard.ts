@@ -12,27 +12,15 @@ import {
   subDays,
 } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { Database } from '@/integrations/supabase/types';
 
 export type FinanceMode = 'basic' | 'advanced';
 export type FinancePeriod = 'month' | 'year' | 'custom';
 export type FinanceTypeFilter = 'all' | 'income' | 'expense';
 
-export type AccountRecord = {
-  id: string;
-  name: string;
-  type: string;
-  balance: number | string;
-};
+export type AccountRecord = Database['public']['Tables']['accounts']['Row'];
 
-export type TransactionRecord = {
-  id: string;
-  account_id: string;
-  amount: number | string;
-  category: string | null;
-  created_at: string;
-  description: string | null;
-  type: 'income' | 'expense';
-};
+export type TransactionRecord = Database['public']['Tables']['transactions']['Row'];
 
 export type FinanceFilters = {
   accountId: string;
@@ -500,8 +488,8 @@ export const buildFinanceDashboardData = (
       return {
         burnRate: monthlyExpense,
         savingsRate: monthlyRevenue > 0 ? ((monthlyRevenue - monthlyExpense) / monthlyRevenue) * 100 : 0,
-        runway: monthlyExpense > 0 ? balance / monthlyExpense : 999,
-        essentialRatio: expenses > 0 ? (essentialExpense / expenses) * 100 : 0,
+        runway: monthlyExpense > 0 ? balance / monthlyExpense : 99,
+        essentialRatio: monthlyExpense > 0 ? (essentialExpense / expenses) * 100 : 0,
         momRevenue: calculateChange(revenue, previousRevenue),
         momExpense: calculateChange(expenses, previousExpenses),
       };
