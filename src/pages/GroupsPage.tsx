@@ -127,7 +127,7 @@ const GroupsPage = () => {
         const { error: mErr } = await supabase.from('group_members').insert({
           group_id: groupId,
           user_id: user!.id,
-          role: 'member' as any,
+          role: 'member',
         });
         if (mErr) throw mErr;
       }
