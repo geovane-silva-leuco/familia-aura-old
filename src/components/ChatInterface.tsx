@@ -412,7 +412,7 @@ const ChatInterface = ({ compact = false, folderId = null }: ChatInterfaceProps)
         intent: intent as "agenda" | "financeiro" | "tarefas" | "geral",
         action: action as any,
         folder_id: folderId,
-      } as any]);
+      }]);
 
       if (action) {
         await processAction(action, user.id);
