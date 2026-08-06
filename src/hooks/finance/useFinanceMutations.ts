@@ -144,7 +144,7 @@ export const useFinanceActions = (userId?: string) => {
       queryClient.invalidateQueries({ queryKey: ['loans'] });
       toast.success('Empréstimo registrado!');
     },
-    onError: (e: any) => toast.error(e.message),
+    onError: (e: Error) => toast.error(e.message),
   });
 
   return { createCustomCategory, createLoan };
