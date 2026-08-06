@@ -102,7 +102,7 @@ const GroupsPage = () => {
         group_id: invitingGroupId,
         invited_email: inviteEmail.trim().toLowerCase(),
         invited_by: user.id,
-      } as any);
+      });
       if (error) {
         if (error.code === '23505') throw new Error('Este e-mail já foi convidado para este grupo.');
         throw error;
