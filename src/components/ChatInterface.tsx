@@ -424,7 +424,7 @@ const ChatInterface = ({ compact = false, folderId = null }: ChatInterfaceProps)
       await supabase.from('messages').insert([{
         user_id: user.id, content: displayText, role: 'assistant',
         intent: intent as "agenda" | "financeiro" | "tarefas" | "geral",
-        action: action as any,
+        action: action as ActionData,
         folder_id: folderId,
       }]);
 
