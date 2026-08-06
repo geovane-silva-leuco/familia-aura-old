@@ -128,7 +128,7 @@ export const useFinanceActions = (userId?: string) => {
       queryClient.invalidateQueries({ queryKey: ['custom_categories'] });
       toast.success(`Categoria "${name}" criada!`);
     },
-    onError: (e: any) => toast.error(e.message),
+    onError: (e: Error) => toast.error(e.message),
   });
 
   const createLoan = useMutation({
