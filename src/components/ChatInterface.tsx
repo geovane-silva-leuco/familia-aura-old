@@ -200,7 +200,7 @@ const processAction = async (action: ActionData, userId: string) => {
 
             if (target) {
               const oldDelta = target.type === 'income' ? -target.amount : target.amount;
-              await supabase.from('accounts').update({ balance: (target as any).accounts.balance + oldDelta }).eq('id', target.account_id);
+              await supabase.from('accounts').update({ balance: target.accounts.balance + oldDelta }).eq('id', target.account_id);
 
               const newDelta = target.type === 'income' ? target.amount : -target.amount;
               const { data: newAccData } = await supabase.from('accounts').select('balance').eq('id', newAccount.id).single();
