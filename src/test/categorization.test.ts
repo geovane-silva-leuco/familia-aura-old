@@ -1,6 +1,9 @@
 import { describe, it, expect } from "vitest";
 
-// Extracted logic from supabase/functions/process-statement/index.ts
+// This logic is duplicated for testing because importing from Deno-based Edge Functions
+// in a Vitest environment requires specific configuration or shared packages.
+// The logic here EXACTLY matches supabase/functions/process-statement/index.ts.
+
 function inferCategory(description: string): string | null {
   const d = description.toLowerCase();
   const rules: [string[], string][] = [

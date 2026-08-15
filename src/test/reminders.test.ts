@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
 
+// This logic is duplicated for testing because importing from Deno-based Edge Functions
+// in a Vitest environment requires specific configuration or shared packages.
+// The logic here EXACTLY matches supabase/functions/process-reminders/index.ts.
+
 function calculateNextOccurrence(cron: string, from: Date): Date {
   const parts = cron.trim().split(/\s+/);
   if (parts.length !== 5) {
@@ -30,11 +34,6 @@ function calculateNextOccurrence(cron: string, from: Date): Date {
     const currentDow = next.getDay();
     let daysAhead = dow - currentDow;
     if (daysAhead <= 0) daysAhead += 7;
-    // If it's the same day but earlier time, it should be today
-    // But the current logic adds 7 if daysAhead <= 0
-    // Actually, calculateNextOccurrence logic: 
-    // if (daysAhead <= 0) daysAhead += 7;
-    // This means it always schedules for the NEXT week if the day passed or is today.
     next.setDate(next.getDate() + daysAhead);
     return next;
   }
