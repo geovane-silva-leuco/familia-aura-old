@@ -1,49 +1,5 @@
 import { describe, it, expect } from "vitest";
-
-// This logic is duplicated for testing because importing from Deno-based Edge Functions
-// in a Vitest environment requires specific configuration or shared packages.
-// The logic here EXACTLY matches supabase/functions/process-reminders/index.ts.
-
-function calculateNextOccurrence(cron: string, from: Date): Date {
-  const parts = cron.trim().split(/\s+/);
-  if (parts.length !== 5) {
-    return new Date(from.getTime() + 24 * 60 * 60 * 1000);
-  }
-
-  const [minStr, hourStr, domStr, monStr, dowStr] = parts;
-  const minute = minStr === "*" ? from.getMinutes() : parseInt(minStr);
-  const hour = hourStr === "*" ? from.getHours() : parseInt(hourStr);
-
-  const next = new Date(from);
-  next.setSeconds(0, 0);
-  next.setMinutes(minute);
-  next.setHours(hour);
-
-  if (domStr !== "*") {
-    const dom = parseInt(domStr);
-    next.setDate(dom);
-    if (next <= from) {
-      next.setMonth(next.getMonth() + 1);
-      next.setDate(dom);
-    }
-    return next;
-  }
-
-  if (dowStr !== "*") {
-    const dow = parseInt(dowStr); // 0=Sun, 1=Mon, ...
-    const currentDow = next.getDay();
-    let daysAhead = dow - currentDow;
-    if (daysAhead <= 0) daysAhead += 7;
-    next.setDate(next.getDate() + daysAhead);
-    return next;
-  }
-
-  if (next <= from) {
-    next.setDate(next.getDate() + 1);
-  }
-
-  return next;
-}
+import { calculateNextOccurrence } from "../lib/shared/reminders";
 
 describe("Reminder Recurrence Calculation", () => {
   it("should calculate daily recurrence (next day)", () => {
