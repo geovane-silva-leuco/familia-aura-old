@@ -5,7 +5,7 @@ describe('Encoding Detection and Decoding', () => {
   it('should correctly decode a clean UTF-8 string', () => {
     const text = 'Transferência recebida: João e Maria à beira-mar.';
     const buffer = new TextEncoder().encode(text);
-    const decoded = decodeTextBuffer(buffer);
+    const decoded = decodeTextBuffer(buffer.buffer as ArrayBuffer);
     expect(decoded).toBe(text);
     expect(hasBrokenEncoding(decoded)).toBe(false);
   });
