@@ -1,48 +1,5 @@
 import { describe, it, expect } from "vitest";
-
-// This logic is duplicated for testing because importing from Deno-based Edge Functions
-// in a Vitest environment requires specific configuration or shared packages.
-// The logic here EXACTLY matches supabase/functions/process-notification/index.ts.
-
-function parseNotification(
-  fullText: string,
-  pattern: {
-    pattern_regex: string;
-    amount_group: number;
-    description_group: number;
-    type_keywords_income?: string[];
-    type_keywords_expense?: string[];
-    bank_name: string;
-  }
-) {
-  const regex = new RegExp(pattern.pattern_regex, "i");
-  const match = fullText.match(regex);
-
-  if (!match || !match[pattern.amount_group]) {
-    return { skipped: true, reason: "Valor não encontrado na notificação" };
-  }
-
-  const rawAmount = match[pattern.amount_group].replace(/\./g, "").replace(",", ".");
-  const amount = parseFloat(rawAmount);
-  if (isNaN(amount) || amount <= 0) {
-    return { skipped: true, reason: "Valor inválido" };
-  }
-
-  const lowerText = fullText.toLowerCase();
-  const isIncome = (pattern.type_keywords_income || []).some((kw: string) => lowerText.includes(kw));
-  const isExpense = (pattern.type_keywords_expense || []).some((kw: string) => lowerText.includes(kw));
-  const txType: "income" | "expense" = isIncome && !isExpense ? "income" : "expense";
-
-  const description = match[pattern.description_group] || fullText.slice(0, 100);
-
-  return {
-    success: true,
-    amount,
-    type: txType,
-    description,
-    bank: pattern.bank_name,
-  };
-}
+import { parseNotification } from "../lib/shared/notifications";
 
 describe("Bank Notification Parsing", () => {
   const nubankPattern = {
