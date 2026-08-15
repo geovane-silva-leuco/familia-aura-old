@@ -22,7 +22,7 @@ describe('Encoding Detection and Decoding', () => {
       0x4A, 0x6F, 0xE3, 0x6F // João
     ]);
     
-    const decoded = decodeTextBuffer(latin1Bytes.buffer);
+    const decoded = decodeTextBuffer(latin1Bytes.buffer as ArrayBuffer);
     expect(decoded).toBe('Lançamento de cartão de crédito: João');
     expect(hasBrokenEncoding(decoded)).toBe(false);
   });
@@ -35,7 +35,7 @@ describe('Encoding Detection and Decoding', () => {
     }
     
     // We expect it to either throw because of fatal UTF-8 or fail the printable character heuristic
-    expect(() => decodeTextBuffer(randomBytes.buffer)).toThrow(/Falha na detecção de codificação/);
+    expect(() => decodeTextBuffer(randomBytes.buffer as ArrayBuffer)).toThrow(/Falha na detecção de codificação/);
   });
 
   it('should detect mojibake patterns specifically', () => {
