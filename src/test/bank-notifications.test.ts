@@ -1,9 +1,8 @@
 import { describe, it, expect } from "vitest";
 
-// Mocking the parseNotification logic since we can't easily import from Deno/Edge functions in Vitest directly
-// but we want to test the logic we just extracted.
-// In a real setup, we might use a shared library or a better way to import.
-// For now, I'll copy the pure logic to ensure the regexes and parsing rules are robust.
+// This logic is duplicated for testing because importing from Deno-based Edge Functions
+// in a Vitest environment requires specific configuration or shared packages.
+// The logic here EXACTLY matches supabase/functions/process-notification/index.ts.
 
 function parseNotification(
   fullText: string,
