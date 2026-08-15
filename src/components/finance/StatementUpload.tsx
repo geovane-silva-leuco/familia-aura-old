@@ -20,17 +20,42 @@ interface UploadResult {
   uncategorized: number;
 }
 
-const hasBrokenEncoding = (text: string) => /[�ÃÂ]/.test(text);
+export const hasBrokenEncoding = (text: string) => {
+  // Broad mojibake detection:
+  // 1. Replacement character from failed decoding
+  if (text.includes('\ufffd')) return true;
+  
+  // 2. Common Latin-1 to UTF-8 corruption patterns (Portuguese specific)
+  const mojibakePattern = /Ã[¡©\xad³º£µ§]|Â[¢ª´]/;
+  if (mojibakePattern.test(text)) return true;
 
-const decodeTextBuffer = (buffer: ArrayBuffer) => {
-  const utf8 = new TextDecoder('utf-8', { fatal: false }).decode(buffer);
-  if (!hasBrokenEncoding(utf8)) return utf8;
+  // 3. Heuristic: Unreasonable ratio of non-printable/weird characters
+  const suspiciousChars = text.match(/[^\x20-\x7E\sÀ-ÿ]/g);
+  if (suspiciousChars && suspiciousChars.length / text.length > 0.05) return true;
 
+  return false;
+};
+
+export const decodeTextBuffer = (buffer: ArrayBuffer) => {
+  // 1. Try UTF-8 (Strict)
+  try {
+    const utf8Decoder = new TextDecoder('utf-8', { fatal: true });
+    const utf8 = utf8Decoder.decode(buffer);
+    if (!hasBrokenEncoding(utf8)) return utf8;
+  } catch (e) {
+    // UTF-8 failed
+  }
+
+  // 2. Try Latin-1 (ISO-8859-1)
   const latin1 = new TextDecoder('iso-8859-1').decode(buffer);
   if (!hasBrokenEncoding(latin1)) return latin1;
 
+  // 3. Try Windows-1252
   const windows1252 = new TextDecoder('windows-1252').decode(buffer);
-  return windows1252;
+  if (!hasBrokenEncoding(windows1252)) return windows1252;
+
+  // If all plausible decodings look broken
+  throw new Error('Falha na detecção de codificação: o arquivo parece estar corrompido ou usa um formato não suportado.');
 };
 
 export const StatementUpload = () => {
