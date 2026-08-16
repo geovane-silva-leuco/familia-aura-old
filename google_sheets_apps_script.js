@@ -10,25 +10,28 @@ function onEdit(e) {
   const sheet = e.source.getActiveSheet();
   const range = e.range;
   
-  // Only watch the "Comandos" tab
+  // Watch the "Comandos" tab
   if (sheet.getName() !== "Comandos") return;
   
-  // Watch only the "Instrução" column (column B)
-  if (range.getColumn() !== 2) return;
+  // Watch column C (Mensagem)
+  if (range.getColumn() !== 3) return;
+
   
   const rowIndex = range.getRow();
   if (rowIndex === 1) return; // Header
   
-  const phoneNumber = sheet.getRange(rowIndex, 1).getValue(); // Column A
-  const instruction = range.getValue();
+  const phoneNumber = sheet.getRange(rowIndex, 2).getValue(); // Column B
+  const instruction = sheet.getRange(rowIndex, 3).getValue(); // Column C
+
   
   if (!phoneNumber || !instruction) return;
   
-  // Check if already processed (column E "Status")
-  const currentStatus = sheet.getRange(rowIndex, 5).getValue();
+  // Check if already processed (column D "Status")
+  const currentStatus = sheet.getRange(rowIndex, 4).getValue();
   if (currentStatus && currentStatus.includes("✅")) return;
   
-  sheet.getRange(rowIndex, 5).setValue("⏳ Processando...");
+  sheet.getRange(rowIndex, 4).setValue("⏳ Processando...");
+
   
   try {
     const payload = {
@@ -50,6 +53,6 @@ function onEdit(e) {
     
     UrlFetchApp.fetch(WEBHOOK_URL, options);
   } catch (error) {
-    sheet.getRange(rowIndex, 5).setValue("❌ Erro: " + error.toString());
+    sheet.getRange(rowIndex, 4).setValue("❌ Erro: " + error.toString());
   }
 }
