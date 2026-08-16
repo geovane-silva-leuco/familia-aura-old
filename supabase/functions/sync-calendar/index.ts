@@ -334,7 +334,7 @@ Deno.serve(async (req) => {
             access_token: at,
             refresh_token: rt || undefined,
             expires_at: expiresAt,
-            scopes: "calendar.events",
+            scopes: "calendar.events https://www.googleapis.com/auth/spreadsheets",
           }).eq("user_id", user.id);
         } else {
           await supabaseAdmin.from("google_tokens").insert({
@@ -342,7 +342,7 @@ Deno.serve(async (req) => {
             access_token: at,
             refresh_token: rt,
             expires_at: expiresAt,
-            scopes: "calendar.events",
+            scopes: "calendar.events https://www.googleapis.com/auth/spreadsheets",
           });
         }
 
