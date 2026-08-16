@@ -7,6 +7,50 @@ const corsHeaders = {
 };
 
 const GOOGLE_SHEETS_API = "https://sheets.googleapis.com/v4/spreadsheets";
+const GOOGLE_DRIVE_API = "https://www.googleapis.com/drive/v3";
+
+async function createSpreadsheet(accessToken: string, title: string) {
+  const res = await fetch(GOOGLE_SHEETS_API, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      properties: { title },
+      sheets: [
+        { properties: { title: "Saldo" } },
+        { properties: { title: "Últimas Transações" } },
+        { properties: { title: "Agenda Hoje" } },
+        { properties: { title: "Comandos" } },
+      ],
+    }),
+  });
+
+  if (!res.ok) {
+    const err = await res.text();
+    console.error(`Error creating spreadsheet:`, err);
+    throw new Error(`Google Sheets API error: ${res.status}`);
+  }
+  
+  const data = await res.json();
+  const spreadsheetId = data.spreadsheetId;
+
+  // Set Headers
+  const headers = {
+    "Saldo": [["Conta", "Titular", "Saldo Atual", "Última Atualização"]],
+    "Últimas Transações": [["Data", "Descrição", "Categoria", "Valor", "Conta", "Titular"]],
+    "Agenda Hoje": [["Horário", "Título", "Descrição"]],
+    "Comandos": [["Data/Hora", "Telefone", "Mensagem", "Status"]],
+  };
+
+  for (const [sheetName, row] of Object.entries(headers)) {
+    await updateSheet(accessToken, spreadsheetId, `${sheetName}!A1`, row);
+  }
+
+  return data;
+}
+
 
 async function refreshGoogleToken(refreshToken: string): Promise<{ access_token: string; expires_in: number } | null> {
   const clientId = Deno.env.get("GOOGLE_CLIENT_ID");
@@ -258,7 +302,47 @@ serve(async (req) => {
       return new Response(JSON.stringify({ success: true, status }), { headers: corsHeaders });
     }
 
+    // Action to setup/create the mirror spreadsheet
+    if (action === "setup") {
+      const authHeader = req.headers.get("Authorization");
+      if (!authHeader) throw new Error("Unauthorized");
+      
+      const supabase = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!, {
+        global: { headers: { Authorization: authHeader } }
+      });
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Unauthorized");
+
+      const accessToken = await getGoogleAccessToken(supabaseAdmin, user.id);
+      if (!accessToken) throw new Error("Google account not connected or scope missing");
+
+      // Check if user already has a spreadsheet recorded
+      const { data: profile } = await supabaseAdmin.from("profiles").select("whatsapp_mirror_spreadsheet_id").eq("id", user.id).single();
+      
+      if (profile?.whatsapp_mirror_spreadsheet_id) {
+        return new Response(JSON.stringify({ 
+          success: true, 
+          spreadsheetId: profile.whatsapp_mirror_spreadsheet_id,
+          url: `https://docs.google.com/spreadsheets/d/${profile.whatsapp_mirror_spreadsheet_id}/edit`
+        }), { headers: corsHeaders });
+      }
+
+      const sheet = await createSpreadsheet(accessToken, "Familia Aura - Espelho WhatsApp");
+      
+      // Save ID to profile
+      await supabaseAdmin.from("profiles").update({
+        whatsapp_mirror_spreadsheet_id: sheet.spreadsheetId
+      }).eq("id", user.id);
+
+      return new Response(JSON.stringify({ 
+        success: true, 
+        spreadsheetId: sheet.spreadsheetId,
+        url: sheet.spreadsheetUrl
+      }), { headers: corsHeaders });
+    }
+
     // Manual or Scheduled Sync
+
     if (action === "sync") {
       const authHeader = req.headers.get("Authorization");
       let userId: string;

@@ -333,7 +333,11 @@ const SettingsPage = () => {
                         });
                       } catch (err) { toast.error('Erro ao iniciar conexão com Google'); setSyncLoading(false); }
                     }}
-                  >{syncLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <User className="w-5 h-5" />} Conectar com Google Agenda</Button>
+                  >{syncLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <User className="w-5 h-5" />} Conectar com Google Agenda & WhatsApp Mirror</Button>
+                  <p className="text-xs text-muted-foreground mt-2">
+                    A Aura criará automaticamente uma planilha no seu Google Drive para espelhar o WhatsApp.
+                  </p>
+
                 </div>
               )}
             </CardContent>
