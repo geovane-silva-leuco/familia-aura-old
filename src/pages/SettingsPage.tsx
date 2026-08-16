@@ -329,7 +329,7 @@ const SettingsPage = () => {
                         const { lovable } = await import('@/integrations/lovable');
                         await lovable.auth.signInWithOAuth('google', {
                           redirect_uri: `${window.location.origin}/auth`,
-                          extraParams: { prompt: 'consent', access_type: 'offline', scope: 'openid email profile https://www.googleapis.com/auth/calendar.events' },
+                          extraParams: { prompt: 'consent', access_type: 'offline', scope: 'openid email profile https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/spreadsheets' },
                         });
                       } catch (err) { toast.error('Erro ao iniciar conexão com Google'); setSyncLoading(false); }
                     }}
