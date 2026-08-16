@@ -109,9 +109,9 @@ serve(async (req) => {
         return new Response(JSON.stringify({ error: "User not found" }), { status: 404, headers: corsHeaders });
       }
 
-      // 2. Call chat AI to parse intent (reusing chat logic but server-side)
+      // 2. Call multimodal-chat AI to parse intent and execute action
       const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-      const chatResp = await fetch(`${supabaseUrl}/functions/v1/chat`, {
+      const chatResp = await fetch(`${supabaseUrl}/functions/v1/multimodal-chat`, {
         method: "POST",
         headers: {
           "Authorization": `Bearer ${serviceRoleKey}`,
@@ -119,16 +119,81 @@ serve(async (req) => {
         },
         body: JSON.stringify({
           messages: [{ role: "user", content: instruction }],
-          // Passing context if needed
         }),
       });
 
-      // The chat function usually returns a stream, so we'd need to parse the ACTION block
-      // Simplified for now: assuming a direct prompt to a non-streaming endpoint or parsing stream
-      // Since 'chat' is streaming, we might need a dedicated parser or a specialized chat prompt
+      if (!chatResp.ok) {
+        const errorText = await chatResp.text();
+        console.error("AI parse error:", errorText);
+        return new Response(JSON.stringify({ error: "Falha ao processar comando com IA" }), { status: 500, headers: corsHeaders });
+      }
+
+      // Read the response stream to find the :::ACTION::: block
+      const reader = chatResp.body?.getReader();
+      let aiResponseText = "";
+      if (reader) {
+        const decoder = new TextDecoder();
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          aiResponseText += decoder.decode(value, { stream: true });
+        }
+      }
+
+      // Parse Action
+      const actionMatch = aiResponseText.match(/:::ACTION:::(.*?):::END_ACTION:::/s);
+      let status = "";
       
-      // Mocking execution result for now - real implementation would parse :::ACTION::: from chat output
-      let status = "✅ Recebido: " + instruction;
+      if (actionMatch) {
+        const action = JSON.parse(actionMatch[1]);
+        
+        // Execute the action based on type (simplified handler)
+        // In a real scenario, this would call specialized functions for each type
+        if (action.type === 'expense' || action.type === 'income') {
+          const { amount, category, description, account_name } = action;
+          
+          // Find account
+          const { data: acc } = await supabaseAdmin
+            .from("accounts")
+            .select("id")
+            .eq("user_id", profile.user_id)
+            .ilike("name", account_name || 'Carteira')
+            .maybeSingle();
+            
+          const accountId = acc?.id;
+          if (!accountId) {
+             status = `❌ Conta não encontrada: ${account_name || 'Carteira'}`;
+          } else {
+            const { error: txErr } = await supabaseAdmin.from("transactions").insert({
+              user_id: profile.user_id,
+              account_id: accountId,
+              amount: amount,
+              type: action.type,
+              category: category,
+              description: description,
+              source: 'whatsapp_zapia'
+            });
+            
+            if (txErr) status = `❌ Erro ao salvar: ${txErr.message}`;
+            else status = `✅ Registrado: R$${amount} (${category}) - ${description}`;
+          }
+        } else if (action.type === 'event') {
+          const { title, start_time, description } = action;
+          const { error: evErr } = await supabaseAdmin.from("events").insert({
+            user_id: profile.user_id,
+            title,
+            start_time,
+            description
+          });
+          if (evErr) status = `❌ Erro na agenda: ${evErr.message}`;
+          else status = `✅ Evento criado: ${title}`;
+        } else {
+          status = `⚠️ Ação '${action.type}' reconhecida, mas não implementada via Sheets.`;
+        }
+      } else {
+        status = "❓ Comando não compreendido pela Aura.";
+      }
+
 
       // Log activity
       await supabaseAdmin.from("activity_logs").insert({
