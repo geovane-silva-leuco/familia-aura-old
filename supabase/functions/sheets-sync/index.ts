@@ -98,7 +98,11 @@ serve(async (req) => {
 
       const { phoneNumber, instruction, spreadsheetId, rowIndex } = body;
       
-      // 1. Find user by phone number
+      // 1. Strict phone number mapping
+      if (!phoneNumber) {
+        return new Response(JSON.stringify({ error: "Número de telefone ausente" }), { status: 400, headers: corsHeaders });
+      }
+
       const { data: profile } = await supabaseAdmin
         .from("profiles")
         .select("user_id, name")
@@ -106,8 +110,16 @@ serve(async (req) => {
         .single();
 
       if (!profile) {
+        // Log unauthorized attempt
+        await supabaseAdmin.from("activity_logs").insert({
+          action_type: "unauthorized_command",
+          entity_type: "whatsapp_zapia",
+          source: "whatsapp_zapia",
+          details: { instruction, phoneNumber, status: "Rejeitado: Telefone não reconhecido" }
+        });
         return new Response(JSON.stringify({ error: "User not found" }), { status: 404, headers: corsHeaders });
       }
+
 
       // 2. Call multimodal-chat AI to parse intent and execute action
       const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
@@ -118,7 +130,10 @@ serve(async (req) => {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          messages: [{ role: "user", content: instruction }],
+          messages: [
+            { role: "system", content: "Você é um assistente financeiro. Para comandos WhatsApp/Sheets, você só pode criar lançamentos (expense/income) ou eventos (event). Não tente realizar outras ações." },
+            { role: "user", content: instruction }
+          ],
         }),
       });
 
@@ -145,54 +160,84 @@ serve(async (req) => {
       let status = "";
       
       if (actionMatch) {
-        const action = JSON.parse(actionMatch[1]);
-        
-        // Execute the action based on type (simplified handler)
-        // In a real scenario, this would call specialized functions for each type
-        if (action.type === 'expense' || action.type === 'income') {
-          const { amount, category, description, account_name } = action;
-          
-          // Find account
-          const { data: acc } = await supabaseAdmin
-            .from("accounts")
-            .select("id")
-            .eq("user_id", profile.user_id)
-            .ilike("name", account_name || 'Carteira')
-            .maybeSingle();
-            
-          const accountId = acc?.id;
-          if (!accountId) {
-             status = `❌ Conta não encontrada: ${account_name || 'Carteira'}`;
-          } else {
-            const { error: txErr } = await supabaseAdmin.from("transactions").insert({
-              user_id: profile.user_id,
-              account_id: accountId,
-              amount: amount,
-              type: action.type,
-              category: category,
-              description: description,
-              source: 'whatsapp_zapia'
-            });
-            
-            if (txErr) status = `❌ Erro ao salvar: ${txErr.message}`;
-            else status = `✅ Registrado: R$${amount} (${category}) - ${description}`;
+        let action;
+        try {
+          action = JSON.parse(actionMatch[1]);
+        } catch (e) {
+          status = "❌ Erro ao processar comando da IA. Por favor, seja mais específico.";
+        }
+
+        if (action && !status) {
+          // Guardrail 3: Restrict actions to transactions and reminders/events
+          const allowedActions = ['expense', 'income', 'event'];
+          if (!allowedActions.includes(action.type)) {
+            status = "⚠️ Essa ação não pode ser feita por aqui, abra o app.";
+          } 
+          // Guardrail 2: Ambiguity check
+          else if ((action.type === 'expense' || action.type === 'income') && (!action.amount || !action.category || !action.description)) {
+            status = "❓ Comando ambíguo. Por favor, informe o valor, categoria e descrição.";
           }
-        } else if (action.type === 'event') {
-          const { title, start_time, description } = action;
-          const { error: evErr } = await supabaseAdmin.from("events").insert({
-            user_id: profile.user_id,
-            title,
-            start_time,
-            description
-          });
-          if (evErr) status = `❌ Erro na agenda: ${evErr.message}`;
-          else status = `✅ Evento criado: ${title}`;
-        } else {
-          status = `⚠️ Ação '${action.type}' reconhecida, mas não implementada via Sheets.`;
+          else if (action.type === 'event' && (!action.title || !action.start_time)) {
+            status = "❓ Comando ambíguo. Por favor, informe o título e a hora do evento.";
+          }
+          else {
+            // Guardrail 1: High value threshold (R$ 500)
+            const THRESHOLD = 500;
+            const isHighValue = (action.type === 'expense' || action.type === 'income') && action.amount > THRESHOLD;
+            
+            // Check for confirmation in the current instruction
+            const isConfirmation = instruction.toLowerCase().trim() === 'sim' || instruction.toLowerCase().includes('confirmar');
+
+            if (isHighValue && !isConfirmation) {
+              status = `⚠️ Valor alto (R$${action.amount}). Responda "Sim" para confirmar este lançamento.`;
+            } else {
+              // Execute the action
+              if (action.type === 'expense' || action.type === 'income') {
+                const { amount, category, description, account_name } = action;
+                
+                // Find account
+                const { data: acc } = await supabaseAdmin
+                  .from("accounts")
+                  .select("id")
+                  .eq("user_id", profile.user_id)
+                  .ilike("name", account_name || 'Carteira')
+                  .maybeSingle();
+                  
+                const accountId = acc?.id;
+                if (!accountId) {
+                  status = `❌ Conta não encontrada: ${account_name || 'Carteira'}`;
+                } else {
+                  const { error: txErr } = await supabaseAdmin.from("transactions").insert({
+                    user_id: profile.user_id,
+                    account_id: accountId,
+                    amount: amount,
+                    type: action.type,
+                    category: category,
+                    description: description,
+                    source: 'whatsapp_zapia'
+                  });
+                  
+                  if (txErr) status = `❌ Erro ao salvar: ${txErr.message}`;
+                  else status = `✅ Registrado: R$${amount} (${category}) - ${description}`;
+                }
+              } else if (action.type === 'event') {
+                const { title, start_time, description: eventDesc } = action;
+                const { error: evErr } = await supabaseAdmin.from("events").insert({
+                  user_id: profile.user_id,
+                  title,
+                  start_time,
+                  description: eventDesc
+                });
+                if (evErr) status = `❌ Erro na agenda: ${evErr.message}`;
+                else status = `✅ Evento criado: ${title}`;
+              }
+            }
+          }
         }
       } else {
-        status = "❓ Comando não compreendido pela Aura.";
+        status = "❓ Comando não compreendido pela Aura. Tente algo como 'gastei 50 no mercado'.";
       }
+
 
 
       // Log activity
