@@ -36,7 +36,7 @@ async function createSpreadsheet(accessToken: string, title: string) {
   const data = await res.json();
   const spreadsheetId = data.spreadsheetId;
 
-  // Set Headers
+  // Set Headers with exact requested structure
   const headers = {
     "Saldo": [["Conta", "Titular", "Saldo Atual", "Última Atualização"]],
     "Últimas Transações": [["Data", "Descrição", "Categoria", "Valor", "Conta", "Titular"]],
@@ -45,8 +45,9 @@ async function createSpreadsheet(accessToken: string, title: string) {
   };
 
   for (const [sheetName, row] of Object.entries(headers)) {
-    await updateSheet(accessToken, spreadsheetId, `${sheetName}!A1`, row);
+    await updateSheet(accessToken, spreadsheetId, `'${sheetName}'!A1`, row);
   }
+
 
   return data;
 }
@@ -296,7 +297,7 @@ serve(async (req) => {
       // Update the "Status" column in Google Sheets
       const accessToken = await getGoogleAccessToken(supabaseAdmin, profile.user_id);
       if (accessToken) {
-        await updateSheet(accessToken, spreadsheetId, `Comandos!E${rowIndex}`, [[status]]);
+        await updateSheet(accessToken, spreadsheetId, `'Comandos'!D${rowIndex}`, [[status]]);
       }
 
       return new Response(JSON.stringify({ success: true, status }), { headers: corsHeaders });
@@ -368,6 +369,8 @@ serve(async (req) => {
       if (!spreadsheetId) throw new Error("spreadsheetId required");
 
       // Fetch Data
+      const { data: profile } = await supabaseAdmin.from("profiles").select("name").eq("id", userId).single();
+
       const { data: accounts } = await supabaseAdmin.from("accounts").select("name, type, balance").eq("user_id", userId);
       const { data: transactions } = await supabaseAdmin
         .from("transactions")
@@ -387,16 +390,19 @@ serve(async (req) => {
         .order("start_time", { ascending: true });
 
       // Update "Saldo" tab
-      const saldoValues = [["Conta", "Tipo", "Saldo"], ...(accounts || []).map(a => [a.name, a.type, a.balance])];
-      await updateSheet(accessToken, spreadsheetId, "Saldo!A1", saldoValues);
+      const saldoValues = [["Conta", "Titular", "Saldo Atual", "Última Atualização"], ...(accounts || []).map(a => [a.name, profile?.name || "Titular", a.balance, new Date().toLocaleString()])];
+      await updateSheet(accessToken, spreadsheetId, "'Saldo'!A1", saldoValues);
+
 
       // Update "Últimas Transações" tab
-      const txValues = [["Data", "Descrição", "Valor", "Tipo", "Categoria"], ...(transactions || []).map(t => [t.created_at, t.description, t.amount, t.type, t.category])];
-      await updateSheet(accessToken, spreadsheetId, "Últimas Transações!A1", txValues);
+      const txValues = [["Data", "Descrição", "Categoria", "Valor", "Conta", "Titular"], ...(transactions || []).map(t => [t.created_at, t.description, t.category, t.amount, "Carteira", profile?.name || "Titular"])];
+      await updateSheet(accessToken, spreadsheetId, "'Últimas Transações'!A1", txValues);
+
 
       // Update "Agenda Hoje" tab
-      const agendaValues = [["Título", "Hora", "Local"], ...(events || []).map(e => [e.title, new Date(e.start_time).toLocaleTimeString(), e.location || ""])];
-      await updateSheet(accessToken, spreadsheetId, "Agenda Hoje!A1", agendaValues);
+      const agendaValues = [["Horário", "Título", "Descrição"], ...(events || []).map(e => [new Date(e.start_time).toLocaleTimeString(), e.title, e.location || ""])];
+      await updateSheet(accessToken, spreadsheetId, "'Agenda Hoje'!A1", agendaValues);
+
 
       return new Response(JSON.stringify({ success: true }), { headers: corsHeaders });
     }
