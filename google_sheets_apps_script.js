@@ -4,7 +4,13 @@
  */
 
 const WEBHOOK_URL = "YOUR_SUPABASE_URL/functions/v1/sheets-sync";
-const SECRET = "YOUR_CRON_SECRET"; // Shared secret
+
+/**
+ * CONFIGURATION:
+ * Do NOT hardcode your secret here.
+ * Go to Project Settings (gear icon) > Script Properties
+ * Add a property named "SHEETS_WEBHOOK_SECRET" with your secret value.
+ */
 
 function onEdit(e) {
   const sheet = e.source.getActiveSheet();
@@ -16,24 +22,30 @@ function onEdit(e) {
   // Watch column C (Mensagem)
   if (range.getColumn() !== 3) return;
 
-  
   const rowIndex = range.getRow();
   if (rowIndex === 1) return; // Header
   
   const phoneNumber = sheet.getRange(rowIndex, 2).getValue(); // Column B
   const instruction = sheet.getRange(rowIndex, 3).getValue(); // Column C
 
-  
   if (!phoneNumber || !instruction) return;
   
   // Check if already processed (column D "Status")
   const currentStatus = sheet.getRange(rowIndex, 4).getValue();
-  if (currentStatus && currentStatus.includes("✅")) return;
+  if (currentStatus && (currentStatus.includes("✅") || currentStatus.includes("⏳"))) return;
   
   sheet.getRange(rowIndex, 4).setValue("⏳ Processando...");
 
-  
   try {
+    // Retrieve secret from Script Properties
+    const scriptProperties = PropertiesService.getScriptProperties();
+    const secret = scriptProperties.getProperty('SHEETS_WEBHOOK_SECRET');
+    
+    if (!secret) {
+      sheet.getRange(rowIndex, 4).setValue("❌ Erro: SHEETS_WEBHOOK_SECRET não configurado no Apps Script (Script Properties)");
+      return;
+    }
+
     const payload = {
       action: "webhook",
       phoneNumber: phoneNumber.toString(),
@@ -46,12 +58,17 @@ function onEdit(e) {
       method: 'post',
       contentType: 'application/json',
       headers: {
-        'x-webhook-secret': SECRET
+        'x-webhook-secret': secret
       },
       payload: JSON.stringify(payload)
     };
     
-    UrlFetchApp.fetch(WEBHOOK_URL, options);
+    const response = UrlFetchApp.fetch(WEBHOOK_URL, options);
+    const result = JSON.parse(response.getContentText());
+    
+    if (result.status) {
+      sheet.getRange(rowIndex, 4).setValue(result.status);
+    }
   } catch (error) {
     sheet.getRange(rowIndex, 4).setValue("❌ Erro: " + error.toString());
   }

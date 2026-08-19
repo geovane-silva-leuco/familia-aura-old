@@ -135,7 +135,7 @@ serve(async (req) => {
 
     // Webhook from Google Sheets (Comandos)
     if (req.method === "POST" && action === "webhook") {
-      const secret = Deno.env.get("CRON_SECRET"); // Reuse CRON_SECRET as shared secret
+      const secret = Deno.env.get("SHEETS_WEBHOOK_SECRET");
       const incomingSecret = req.headers.get("x-webhook-secret");
       if (!secret || incomingSecret !== secret) {
         return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: corsHeaders });
